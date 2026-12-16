@@ -1,0 +1,699 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dashboard</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1f2937">
+<style>
+body{font-family:Inter,Arial,sans-serif;margin:0;background:#f1f5f9;color:#1e293b}.header{background:#1f2937;color:#fff;text-align:center;padding:14px;font-weight:600;font-size:18px;letter-spacing:.3px}
+.wrap{max-width:1400px;margin:12px auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08);border:1px solid #e2e8f0}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px}.card{border:1px solid #e2e8f0;border-radius:10px;padding:12px;text-align:center;background:#f8fafc}.card b{font-size:20px;display:block;color:#0f172a}.card small{color:#64748b}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px}.btn{padding:8px 16px;border-radius:8px;border:1px solid #334155;background:#334155;color:#fff;cursor:pointer;font-size:12px;font-weight:600;text-decoration:none;transition:background .15s}.btn:hover{background:#1e293b}
+.btn-sec{background:#fff;color:#334155;border:1px solid #cbd5e1}.btn-sec:hover{background:#f1f5f9}
+table{width:100%;border-collapse:collapse;font-size:12px}th{background:#e2e8f0;padding:10px 6px;position:sticky;top:0;z-index:2;color:#334155;font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.3px}
+td{padding:8px 6px;border-bottom:1px solid #e2e8f0;text-align:center;vertical-align:middle}
+.zebra tr:nth-child(even){background:#f8fafc}
+.zebra tr:nth-child(odd){background:#fff}
+.zebra tr:hover, .modal table tr:hover{background:#f1f5f9}
+#tbody tr:hover td{background:#e2e8f0 !important}
+.modal table tr:nth-child(even){background:#f8fafc}
+.modal table tr:nth-child(odd){background:#fff}
+.total-merged{background:inherit;font-weight:700;color:#0f172a}.desc-merged{background:inherit}.merged{background:inherit;font-weight:600}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:9999}.modal .box{background:#fff;border-radius:12px;padding:16px;max-width:96vw;max-height:92vh;overflow:auto;box-shadow:0 10px 25px rgba(0,0,0,.15)}
+input,select{font-family:Inter,Arial,sans-serif;color:#1e293b}
+input:focus,select:focus{outline:none;border-color:#334155!important}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,.2);display:none;z-index:10000}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600}
+.badge-ok{background:#e2e8f0;color:#334155}.badge-warn{background:#fef3c7;color:#92400e}.badge-danger{background:#fee2e2;color:#991b1b}
+
+/* --- CORREÇÃO POP-UPS RESPONSIVO - só CSS, sem alterar funções --- */
+@media (max-width: 980px){
+  .modal{align-items:flex-start !important;padding:10px 0 !important;overflow-y:auto !important;overflow-x:hidden !important}
+  .modal .box{min-width:0 !important;width:96vw !important;max-width:96vw !important;padding:12px !important;margin:0 auto !important;box-sizing:border-box !important;overflow:auto !important;-webkit-overflow-scrolling:touch}
+  .modal .box h3{font-size:15px !important}
+  #modalGraf .box > div:nth-child(2){grid-template-columns:1fr !important}
+  #modalGraf canvas{max-width:100% !important}
+  .modal table{min-width:560px}
+  .modal #listaFiados,.modal #listaPrecos,.modal #tabelaEst,.modal #listaAdd,.modal #grafTexto,.modal #mensal{overflow-x:auto !important;-webkit-overflow-scrolling:touch}
+  .modal .box > div{max-width:100%}
+  .btns{gap:6px !important;padding:8px !important}
+  .cards{grid-template-columns:1fr 1fr !important}
+}
+@media (max-width: 480px){
+  .cards{grid-template-columns:1fr 1fr !important}
+  .card b{font-size:16px !important}
+  .modal .box{width:97vw !important;max-width:97vw !important}
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head><body>
+<div class="wrap">
+<div class="header">DASHBOARD DE VENDAS</div>
+<div class="btns">
+<a id="linkPlanilha" target="_blank" class="btn btn-sec">📝 Planilha</a>
+<button class="btn" onclick="abrirMensal()">📊 Relatório Mensal</button>
+<button class="btn" style="background:#64748b;color:#fff" onclick="abrirGrafico()">📈 Gráfico</button>
+<button class="btn" onclick="abrirFiados()">💰 Fiados</button>
+<button class="btn" onclick="abrirEstoque()">📦 Estoque</button>
+<button class="btn" onclick="abrirPrecos()">💲 Preços / Custos</button>
+<a id="linkVend" class="btn btn-sec" target="_blank">🔗 Link Vendedor(a)</a>
+</div>
+<div class="cards">
+<div class="card"><b id="qtdVendas">0</b><small>Vendas</small></div>
+<div class="card"><b id="totalMes">R$ 0</b><small>Total</small></div>
+<div class="card"><b id="comissao">R$ 0</b><small>Comissão 25%</small></div>
+<div class="card"><b id="totalFiado">R$ 0</b><small>Fiado</small></div>
+</div>
+<div style="display:flex;gap:8px;padding:8px 12px;flex-wrap:wrap"><input id="busca" placeholder="🔍 Buscar cliente ou produto..." oninput="filtrar()" style="flex:1;min-width:200px;padding:8px 14px;border:1px solid #ddd;border-radius:20px"><select id="filtroVend" onchange="filtrar()" style="padding:8px 12px;border-radius:20px;border:1px solid #ddd"><option value="">Todos</option></select><select id="filtroSituacao" onchange="filtrar()" style="padding:8px 12px;border-radius:20px;border:1px solid #ddd;font-weight:bold"><option value="">Situação: Todas</option><option value="Pago">✅ Pago</option><option value="Fiado">💰 Fiado</option></select><button class="btn btn-sec" onclick="limpar()">Limpar</button></div>
+<div style="max-height:68vh;overflow:auto"><table><thead><tr><th>DATA</th><th>CLIENTE</th><th>PRODUTO</th><th>QTD</th><th>VALOR</th><th>SUBTOTAL</th><th>DESCONTO</th><th>TOTAL</th><th>FORMA</th><th>VENDEDOR</th><th>SITUAÇÃO</th></tr></thead><tbody id="tbody"></tbody></table></div>
+<div style="padding:8px 12px;font-size:11px;color:#999" id="debug"></div>
+</div>
+
+<div id="modalGraf" class="modal"><div class="box" style="min-width:820px;max-width:96vw"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">📈 Vendas por Dia</h3><button class="btn" onclick="fecharGrafico()">X</button></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:14px">
+<div style="background:#fafafa;border:1px solid #eee;border-radius:12px;padding:12px"><b style="font-size:13px">Gráfico de Barras - Total Líquido por Dia</b><canvas id="grafBarra" height="260"></canvas></div>
+<div style="background:#fafafa;border:1px solid #eee;border-radius:12px;padding:12px"><b style="font-size:13px">Gráfico de Linhas - Evolução</b><canvas id="grafLinha" height="260"></canvas></div>
+</div>
+<div id="grafTexto" style="margin-top:16px;max-height:32vh;overflow:auto;border:1px solid #eee;border-radius:8px"></div>
+</div></div>
+
+<div id="modalFiados" class="modal"><div class="box" style="min-width:760px;max-width:96vw">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+<h3 style="margin:0">💰 Fiados para Cobrança</h3>
+<button class="btn" onclick="document.getElementById('modalFiados').style.display='none'">X</button>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;align-items:end">
+<div style="flex:1;min-width:200px">
+<label style="font-size:12px;font-weight:bold">Filtrar por Vendedor(a):</label>
+<select id="filtroFiadoVend" onchange="renderFiados()" style="width:100%;padding:10px;border-radius:20px;border:1px solid #ddd;margin-top:4px">
+<option value="">Todos os vendedores</option>
+</select>
+</div>
+<div style="flex:1;min-width:200px">
+<label style="font-size:12px;font-weight:bold">Buscar cliente:</label>
+<input id="buscaFiado" placeholder="🔍 Nome do cliente..." oninput="renderFiados()" style="width:100%;padding:10px;border-radius:20px;border:1px solid #ddd;margin-top:4px">
+</div>
+<button onclick="enviarWhatsAppFiado()" style="background:#334155;color:#fff;border:none;padding:12px 18px;border-radius:20px;font-weight:bold;cursor:pointer">📱 Enviar pro WhatsApp</button>
+</div>
+<div id="resumoFiado" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin-bottom:10px;font-size:13px"></div>
+<div id="listaFiados" class="zebra" style="max-height:60vh;overflow:auto;border:1px solid #e2e8f0;border-radius:10px"></div>
+<div style="display:flex;gap:8px;margin-top:12px;justify-content:center">
+<button class="btn" onclick="filtrarFiadoNaTabela()" style="background:#334155;color:#fff">🔍 Ver na Tabela Principal</button>
+</div>
+</div></div>
+
+<div id="modalMensal" class="modal"><div class="box" style="min-width:720px;max-width:95vw"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Relatório Mensal - 25% por Vendedor(a)</h3><button class="btn" onclick="this.closest('.modal').style.display='none'">X</button></div><div id="mensal" style="margin-top:12px"></div></div></div>
+
+<div id="modalPrecos" class="modal"><div class="box" style="min-width:820px;max-width:96vw">
+<div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">💲 Preços e Custos por Categoria</h3><button class="btn" onclick="document.getElementById('modalPrecos').style.display='none'">X</button></div>
+<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:12px 0;font-size:12px">
+💡 <b>Regra:</b> Valor fica na categoria, exceto <b>Óleo Essencial</b> que é por produto individual.<br>
+- Para categorias normais: edite venda e custo aqui embaixo<br>
+- Para Óleo Essencial: edite no Estoque > Novo Produto (valor individual)
+</div>
+<div id="listaPrecos" class="zebra" style="margin-top:12px"></div>
+<div style="margin-top:16px;border-top:2px solid #334155;padding-top:12px">
+<b>➕ Adicionar / Atualizar Categoria</b>
+<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+<input id="novaCatNome" placeholder="Nome Categoria" style="flex:1;min-width:180px;padding:10px;border:1px solid #ddd;border-radius:8px">
+<input id="novaCatVenda" type="number" step="0.01" placeholder="Venda" style="width:110px;padding:10px;border-radius:8px;border:2px solid #334155;background:#f8fafc">
+<input id="novaCatCusto" type="number" step="0.01" placeholder="Custo" style="width:110px;padding:10px;border-radius:8px;border:2px solid #991b1b;background:#f8fafc">
+<button onclick="salvarCategoria()" style="background:#334155;color:#fff;border:none;padding:10px 18px;border-radius:20px;font-weight:bold;cursor:pointer">Salvar</button>
+</div>
+</div>
+</div></div>
+
+<div id="modalEst" class="modal"><div class="box" style="min-width:920px;max-width:98vw">
+<div style="display:flex;justify-content:space-between"><h3>📦 Estoque - Venda x Custo x Lucro</h3><button onclick="document.getElementById('modalEst').style.display='none'" style="border-radius:50%;width:32px;height:32px">X</button></div>
+<div style="display:flex;gap:8px;margin:10px 0"><select id="filtroCatEst" onchange="renderEst()" style="padding:10px;border-radius:20px;border:1px solid #ddd;min-width:180px"><option value="">Todas categorias</option></select><input id="buscaEst" placeholder="🔍 Buscar produto..." oninput="renderEst()" style="flex:1;padding:10px;border-radius:20px;border:1px solid #ddd"></div>
+<div id="tabelaEst" class="zebra" style="max-height:32vh;overflow:auto;border:1px solid #e2e8f0;border-radius:8px"></div>
+<div style="display:flex;gap:12px;justify-content:center;margin:14px 0"><button onclick="abrirFormNovo()" style="background:#334155;color:#fff;border:none;padding:10px 18px;border-radius:20px;font-weight:bold">➕ Novo Produto (Óleo Essencial)</button><button onclick="abrirFormAdd()" style="background:#fff;color:#334155;border:1px solid #334155;padding:10px 18px;border-radius:20px;font-weight:bold">📥 Adicionar Estoque</button></div>
+<div id="formNovo" style="display:none;border-top:2px solid #334155;padding-top:12px">
+<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;margin-bottom:8px;font-size:12px">Use este formulário <b>somente para Óleo Essencial</b> (produto com preço individual). Para outras categorias, o preço vem da categoria.</div>
+<div style="display:flex;gap:8px"><input id="novoCodigo" placeholder="Código" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:8px"><input id="novoNome" placeholder="Nome do Óleo" style="flex:2;padding:10px;border:1px solid #ddd;border-radius:8px"></div>
+<div style="display:flex;gap:8px;margin-top:6px">
+<input id="novoCategoria" value="Óleo Essencial" placeholder="Categoria" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:8px;background:#f1f5f9">
+<input id="novoValorVenda" type="number" step="0.01" placeholder="Venda" style="width:130px;padding:10px;border-radius:8px;border:2px solid #334155;background:#f8fafc">
+<input id="novoCusto" type="number" step="0.01" placeholder="Custo" style="width:110px;padding:10px;border-radius:8px;border:2px solid #991b1b;background:#f8fafc">
+<input id="novoQtd" type="number" value="0" style="width:90px;padding:10px;border-radius:8px;border:1px solid #ddd">
+</div>
+<button onclick="salvarNovo()" style="background:#334155;color:#fff;border:none;padding:10px 24px;border-radius:20px;margin-top:8px">Salvar Óleo</button>
+</div>
+<div id="formAdd" style="display:none;border-top:2px solid #334155;padding-top:12px">
+<b>📦 Adicionar por categoria</b>
+<div style="display:flex;gap:8px;margin:10px 0"><select id="filtroCatAdd" onchange="renderAddList()" style="padding:10px;border-radius:20px;border:1px solid #ddd;min-width:220px;font-weight:bold"><option value="">Todas categorias</option></select><input id="buscaAdd" placeholder="🔍 Filtrar produto..." oninput="renderAddList()" style="flex:1;padding:10px;border-radius:20px;border:1px solid #ddd"></div>
+<div id="infoCat" style="padding:6px 10px;background:#f9fafb;font-size:12px;border-radius:8px;margin-bottom:6px"></div>
+<div id="listaAdd" class="zebra" style="max-height:40vh;overflow:auto;border:1px solid #e2e8f0;border-radius:8px"></div>
+</div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+var payload = null;
+var API_URL = 'https://script.google.com/macros/s/AKfycby-54KreV9IFr-imUZd5KR89ZxotG9m4rHQrgCvyofpbanKN9BrtbLQB3c_jBUinmhS/exec';
+localStorage.setItem('API_URL', API_URL);
+function carregarDados(){
+  document.getElementById('tbody').innerHTML='<tr><td colspan="11" style="padding:20px">Carregando vendas...</td></tr>';
+  var s=document.createElement('script');
+  s.src = API_URL + '?api=jsonp&callback=receberDados&_=' + Date.now();
+  s.onerror=function(){ document.getElementById('tbody').innerHTML='<tr><td colspan="11" style="padding:20px;color:#dc2626">Erro ao carregar. Confira se a implantação está como Qualquer pessoa.</td></tr>'; };
+  document.head.appendChild(s);
+}
+function receberDados(d){ payload=d; try{ init(); }catch(e){ console.log(e); } }
+if(typeof google === 'undefined'){
+  window.google = { script: { run: { withSuccessHandler:function(){ return this; }, withFailureHandler:function(){ return this; }, atualizarSituacao:function(){ alert('Para editar, abra o link do Apps Script.'); }, adicionarEstoque:function(){ alert('Para editar, abra o link do Apps Script.'); }, adicionarNovoProduto:function(){ alert('Para editar, abra o link do Apps Script.'); }, salvarCategoria:function(){ alert('Para editar, abra o link do Apps Script.'); }, atualizarProdutoIndividual:function(){ alert('Para editar, abra o link do Apps Script.'); } } } };
+}
+
+function fmt(v){ return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
+function isOleoCat(cat){ var c=String(cat||'').toLowerCase().trim(); return c==='oleo essencial' || c==='óleo essencial'; }
+function isFiadoRegistro(l){
+  var sit = String(l['Situação']||'').toLowerCase().trim();
+  var forma = String(l['Forma de Pagamento']||'').toLowerCase().trim();
+  if(sit==='fiado') return true;
+  if(sit==='' && forma==='fiado') return true;
+  return false;
+}
+function getCatsUnicas(){ 
+  var cats=[...new Set(payload.produtos.map(function(p){return p.categoria;}).filter(Boolean))].sort(); 
+  (payload.categorias||[]).forEach(function(c){ if(cats.indexOf(c.categoria)==-1) cats.push(c.categoria); }); 
+  return cats.sort(); 
+}
+function popularFiltrosCat(){ 
+  var cats=getCatsUnicas(); 
+  var s1=document.getElementById('filtroCatEst'); 
+  var s2=document.getElementById('filtroCatAdd'); 
+  if(!s1||!s2) return;
+  s1.innerHTML='<option value="">Todas categorias</option>'; 
+  s2.innerHTML='<option value="">Todas categorias</option>'; 
+  cats.forEach(function(c){ 
+    var o1=document.createElement('option'); o1.value=c; o1.textContent=c; s1.appendChild(o1); 
+    var o2=document.createElement('option'); o2.value=c; o2.textContent=c; s2.appendChild(o2); 
+  }); 
+}
+function getPrecoReal(p){
+  if(!p) return 0;
+  if(isOleoCat(p.categoria)) return Number(p.valor)||0;
+  var cat=payload.categorias.find(function(c){ return c.categoria===p.categoria; });
+  if(cat) return Number(cat.preco)||Number(p.valor)||0;
+  return Number(p.valor)||0;
+}
+function getCustoReal(p){
+  if(!p) return 0;
+  if(isOleoCat(p.categoria)) return Number(p.custo)||0;
+  var cat=payload.categorias.find(function(c){ return c.categoria===p.categoria; });
+  if(cat) return Number(cat.custo)||Number(p.custo)||0;
+  return Number(p.custo)||0;
+}
+function init(){
+  document.getElementById('linkPlanilha').href = payload.links.planilhaUrl;
+  document.getElementById('linkVend').href = API_URL + '?page=vendedor';
+  document.getElementById('qtdVendas').innerText = payload.metricas.qtdMes;
+  document.getElementById('totalMes').innerText = fmt(payload.metricas.totalMes);
+  document.getElementById('comissao').innerText = fmt(payload.metricas.totalMes*0.25);
+  document.getElementById('totalFiado').innerText = fmt(payload.metricas.totalFiado);
+  document.getElementById('debug').innerText = payload.links.debug||'';
+  popularFiltrosCat();
+  var vends=[]; 
+  payload.dados.forEach(function(d){ if(d['Vendedor(a)'] && vends.indexOf(d['Vendedor(a)'])==-1) vends.push(d['Vendedor(a)']); });
+  var sel=document.getElementById('filtroVend'); 
+  vends.sort().forEach(function(v){ var o=document.createElement('option'); o.value=v; o.textContent=v; sel.appendChild(o); });
+  renderTabela(payload.dados); 
+  renderEst();
+}
+function renderTabela(dados){
+  var tbody=document.getElementById('tbody'); tbody.innerHTML='';
+  if(dados.length===0){ tbody.innerHTML='<tr><td colspan="11" style="padding:20px;color:#999">Nenhuma venda encontrada</td></tr>'; return; }
+  var mapa={}; var ordem=[];
+  dados.forEach(function(l){ var k=l['Carimbo de data/hora']+'|'+l['Cliente']; if(!mapa[k]){ mapa[k]=[]; ordem.push(k); } mapa[k].push(l); });
+  ordem.forEach(function(k, grupoIdx){
+    var g=mapa[k];
+    var corGrupo = (grupoIdx % 2 === 0) ? '#f8fafc' : '#ffffff'; 
+    var subs=[]; var bruto=0; 
+    g.forEach(function(l){ var q=Number(l['Quantidade'])||1; var s=q*(Number(l['Valor'])||0); subs.push(s); bruto+=s; });
+    var desc=g[0]['Desconto']||0; 
+    var liquido=bruto-desc; 
+    var ids=g.map(function(x){return x._linha;}).join(',');
+    g.forEach(function(l,i){
+      var tr=document.createElement('tr');
+      tr.style.background = corGrupo;
+      var html='';
+      if(i===0){
+        html+='<td rowspan="'+g.length+'" class="merged">'+(l['Carimbo de data/hora']||'')+'</td>';
+        html+='<td rowspan="'+g.length+'" class="merged"><b>'+(l['Cliente']||'')+'</b></td>';
+      }
+      html+='<td style="text-align:left">'+l['Produto']+'</td><td>'+l['Quantidade']+'</td><td>'+fmt(l['Valor'])+'</td><td>'+fmt(subs[i])+'</td>';
+      if(i===0){
+        html+='<td rowspan="'+g.length+'" class="desc-merged">'+(desc?fmt(desc):'-')+'</td>';
+        html+='<td rowspan="'+g.length+'" class="total-merged">'+fmt(liquido)+'</td>';
+        html+='<td rowspan="'+g.length+'" class="merged">'+(l['Forma de Pagamento']||'')+'</td>';
+        html+='<td rowspan="'+g.length+'" class="merged">'+(l['Vendedor(a)']||'')+'</td>';
+        var sit = l['Situação']||'';
+        html+='<td rowspan="'+g.length+'" class="merged"><select data-ids="'+ids+'" onchange="atualizarGrupo(this.dataset.ids,this.value)" style="border-radius:12px;padding:4px 8px"><option value="">'+(sit||'Pago')+'</option><option>Pago</option><option>Fiado</option></select></td>';
+      }
+      tr.innerHTML=html; tbody.appendChild(tr);
+    });
+  });
+}
+function showToast(msg,cor){
+  var t=document.getElementById('toast');
+  if(!t) return;
+  t.innerText=msg;
+  t.style.background=cor||'#334155';
+  t.style.display='block';
+  setTimeout(function(){ t.style.display='none'; },2500);
+}
+function atualizarGrupo(idsStr,nova){
+  if(!nova) return;
+  var ids = idsStr.split(',').map(function(x){ return Number(x); });
+  payload.dados.forEach(function(l){
+    if(ids.indexOf(l._linha)>-1){
+      l['Situação']=nova;
+    }
+  });
+  var totalFiadoNovo=0;
+  var mapaFiado={};
+  payload.dados.forEach(function(l){
+    var k=l['Carimbo de data/hora']+'|'+l['Cliente'];
+    if(!mapaFiado[k]) mapaFiado[k]={total:0,desc:0,situ:l['Situação'],forma:l['Forma de Pagamento']};
+    mapaFiado[k].total += (Number(l['Quantidade'])||1)*(Number(l['Valor'])||0);
+    if(l['Desconto']) mapaFiado[k].desc=l['Desconto'];
+    mapaFiado[k].situ=l['Situação'];
+    mapaFiado[k].forma=l['Forma de Pagamento'];
+  });
+  Object.keys(mapaFiado).forEach(function(k){
+    var g=mapaFiado[k];
+    var liq=g.total-g.desc;
+    if(String(g.situ).toLowerCase()==='fiado' || (String(g.situ)==='' && String(g.forma).toLowerCase()==='fiado')) totalFiadoNovo+=liq;
+  });
+  payload.metricas.totalFiado=totalFiadoNovo;
+  var elFiado=document.getElementById('totalFiado');
+  if(elFiado) elFiado.innerText=fmt(totalFiadoNovo);
+  filtrar();
+  showToast(nova==='Pago' ? '✅ Pago' : '💰 Fiado');
+  ids.forEach(function(id){
+    google.script.run.withFailureHandler(function(e){
+      showToast('❌ '+e.message,'#991b1b');
+    }).atualizarSituacao(id,nova);
+  });
+}
+function filtrar(){ 
+  var t=(document.getElementById('busca').value||'').toLowerCase(); 
+  var v=document.getElementById('filtroVend').value; 
+  var s=document.getElementById('filtroSituacao').value;
+  var f=payload.dados.filter(function(l){ 
+    var ok=true; 
+    if(t && (l['Cliente']+' '+l['Produto']+' '+l['Forma de Pagamento']+' '+l['Situação']).toLowerCase().indexOf(t)===-1) ok=false; 
+    if(v && l['Vendedor(a)']!==v) ok=false; 
+    if(s){
+      if(s==='Fiado' && !isFiadoRegistro(l)) ok=false;
+      if(s==='Pago' && isFiadoRegistro(l)) ok=false;
+    }
+    return ok; 
+  }); 
+  renderTabela(f); 
+}
+function limpar(){ document.getElementById('busca').value=''; document.getElementById('filtroVend').value=''; document.getElementById('filtroSituacao').value=''; renderTabela(payload.dados); }
+function filtrarFiado(){ abrirFiados(); }
+
+// FIADOS
+function getFiadosAgrupados(){
+  var mapa={};
+  payload.dados.forEach(function(l){
+    if(!isFiadoRegistro(l)) return;
+    var k=l['Carimbo de data/hora']+'|'+l['Cliente'];
+    if(!mapa[k]){
+      mapa[k]={data:l['Carimbo de data/hora'],cliente:l['Cliente'],vendedor:l['Vendedor(a)']||'(sem vendedora)',forma:l['Forma de Pagamento'],produtos:[],total:0,desc:0};
+    }
+    var q=Number(l['Quantidade'])||1;
+    var sub=q*(Number(l['Valor'])||0);
+    mapa[k].produtos.push({produto:l['Produto'],qtd:q,valor:Number(l['Valor'])||0,sub:sub});
+    mapa[k].total+=sub;
+    if(l['Desconto']) mapa[k].desc=Number(l['Desconto'])||0;
+  });
+  Object.keys(mapa).forEach(function(k){ mapa[k].liquido = mapa[k].total - mapa[k].desc; });
+  return mapa;
+}
+function abrirFiados(){
+  var mapa = getFiadosAgrupados();
+  var vendsSet={};
+  Object.values(mapa).forEach(function(v){ vendsSet[v.vendedor]=true; });
+  var sel=document.getElementById('filtroFiadoVend');
+  var atual=sel.value;
+  sel.innerHTML='<option value="">Todos os vendedores</option>';
+  Object.keys(vendsSet).sort().forEach(function(v){
+    var o=document.createElement('option'); o.value=v; o.textContent=v; sel.appendChild(o);
+  });
+  if(atual && vendsSet[atual]) sel.value=atual;
+  var vendFiltroPrincipal=document.getElementById('filtroVend').value;
+  if(vendFiltroPrincipal && vendsSet[vendFiltroPrincipal] && !atual){ sel.value=vendFiltroPrincipal; }
+  document.getElementById('buscaFiado').value='';
+  renderFiados();
+  document.getElementById('modalFiados').style.display='flex';
+}
+function renderFiados(){
+  var mapa=getFiadosAgrupados();
+  var fVend=document.getElementById('filtroFiadoVend').value||'';
+  var fBusca=(document.getElementById('buscaFiado').value||'').toLowerCase();
+  var lista=Object.values(mapa).filter(function(g){
+    if(fVend && g.vendedor!==fVend) return false;
+    if(fBusca && g.cliente.toLowerCase().indexOf(fBusca)==-1) return false;
+    return true;
+  }).sort(function(a,b){ return a.cliente.localeCompare(b.cliente); });
+  var totalFiadoFiltrado=lista.reduce(function(acc,g){ return acc+g.liquido; },0);
+  var resumo=document.getElementById('resumoFiado');
+  if(fVend){
+    resumo.innerHTML='<b>Vendedor(a): '+fVend+'</b> | <b>'+lista.length+'</b> clientes com fiado | <span style="color:#334155;font-weight:bold">Total a cobrar: '+fmt(totalFiadoFiltrado)+'</span>';
+  } else {
+    resumo.innerHTML='<b>'+lista.length+'</b> clientes com fiado (todos vendedores) | <span style="color:#334155;font-weight:bold">Total geral: '+fmt(totalFiadoFiltrado)+'</span>';
+  }
+  var div=document.getElementById('listaFiados');
+  if(lista.length===0){
+    div.innerHTML='<div style="padding:20px;text-align:center;color:#999">Nenhum fiado encontrado para esse filtro</div>';
+    return;
+  }
+  var html='<table><tr><th style="text-align:left">Data</th><th style="text-align:left">Cliente</th><th>Vendedor(a)</th><th style="text-align:left">Produtos</th><th>Total</th><th>Ação</th></tr>';
+  lista.forEach(function(g){
+    var prods=g.produtos.map(function(p){ return p.qtd+'x '+p.produto+' ('+fmt(p.sub)+')'; }).join('<br>');
+    var safeCliente=g.cliente.replace(/'/g,"\'");
+    html+='<tr><td style="font-size:11px">'+g.data+'</td><td style="text-align:left"><b>'+g.cliente+'</b></td><td>'+g.vendedor+'</td><td style="text-align:left;font-size:11px">'+prods+(g.desc?'<br><small style="color:#334155">Desc: '+fmt(g.desc)+'</small>':'')+'</td><td style="font-weight:bold;background:#f1f5f9">'+fmt(g.liquido)+'</td><td><button data-cliente="'+g.cliente.replace(/"/g,'&quot;')+'" onclick="enviarWhatsAppIndividual(this.dataset.cliente)" style="background:#334155;color:#fff;border:none;padding:6px 10px;border-radius:12px;cursor:pointer;font-size:11px">📱 Zap</button></td></tr>';
+  });
+  html+='</table>';
+  div.innerHTML=html;
+}
+function enviarWhatsAppFiado(){
+  var mapa=getFiadosAgrupados();
+  var fVend=document.getElementById('filtroFiadoVend').value||'';
+  var fBusca=(document.getElementById('buscaFiado').value||'').toLowerCase();
+  var lista=Object.values(mapa).filter(function(g){
+    if(fVend && g.vendedor!==fVend) return false;
+    if(fBusca && g.cliente.toLowerCase().indexOf(fBusca)==-1) return false;
+    return true;
+  }).sort(function(a,b){ return a.cliente.localeCompare(b.cliente); });
+  if(lista.length===0){ alert('Nenhum fiado para enviar'); return; }
+  var total=lista.reduce(function(acc,g){ return acc+g.liquido; },0);
+  var titulo=fVend ? '*FIADOS - '+fVend.toUpperCase()+'*' : '*FIADOS - TODOS VENDEDORES*';
+  var msg=titulo+'%0A';
+  msg+='Total a cobrar: *'+fmt(total)+'*%0AClientes: '+lista.length+'%0A------------------------------%0A';
+  lista.forEach(function(g){
+    var prods=g.produtos.map(function(p){ return p.qtd+'x '+p.produto; }).join(', ');
+    msg+='*'+g.cliente+'* - '+g.data.split(' ')[0]+' - '+fmt(g.liquido)+' - '+prods+'%0A';
+  });
+  msg+='------------------------------%0AGerado pelo Dashboard';
+  window.open('https://wa.me/?text='+encodeURIComponent(msg.replace(/%0A/g,'\n')).replace(/%0A/g,'%0A'), '_blank');
+}
+function enviarWhatsAppIndividual(cliente){
+  var mapa=getFiadosAgrupados();
+  var g=Object.values(mapa).find(function(x){ return x.cliente===cliente; });
+  if(!g) return;
+  var msg='*COBRANÇA FIADO*%0ACliente: *'+g.cliente+'*%0AData: '+g.data+'%0AVendedor(a): '+g.vendedor+'%0AProdutos: '+g.produtos.map(function(p){ return p.qtd+'x '+p.produto; }).join(', ')+'%0A';
+  if(g.desc) msg+='Desconto: '+fmt(g.desc)+'%0A';
+  msg+='*Total: '+fmt(g.liquido)+'*%0A';
+  window.open('https://wa.me/?text='+encodeURIComponent(msg.replace(/%0A/g,'\n')), '_blank');
+}
+function filtrarFiadoNaTabela(){
+  var fVend=document.getElementById('filtroFiadoVend').value||'';
+  document.getElementById('modalFiados').style.display='none';
+  if(fVend) document.getElementById('filtroVend').value=fVend;
+  document.getElementById('filtroSituacao').value='Fiado';
+  filtrar();
+}
+
+function abrirMensal(){
+  var mapa={}; var ordem=[];
+  var porVendedor={};
+  payload.dados.forEach(function(l){
+    var k=l['Carimbo de data/hora']+'|'+l['Cliente'];
+    if(!mapa[k]){ mapa[k]={total:0,desc:0,data:l['Carimbo de data/hora'],cliente:l['Cliente'],vendedor:l['Vendedor(a)']||'(sem vendedora)'}; ordem.push(k); }
+    var q=Number(l['Quantidade'])||1;
+    mapa[k].total+= q*(Number(l['Valor'])||0);
+    if(l['Desconto']) mapa[k].desc=l['Desconto'];
+    if(l['Vendedor(a)']) mapa[k].vendedor=l['Vendedor(a)'];
+  });
+  ordem.forEach(function(k, grupoIdx){
+    var g=mapa[k];
+    var corGrupo = (grupoIdx % 2 === 0) ? '#f8fafc' : '#ffffff'; var liq=g.total-g.desc; var vend=g.vendedor||'(sem vendedora)';
+    if(!porVendedor[vend]) porVendedor[vend]={qtd:0,total:0};
+    porVendedor[vend].qtd+=1; porVendedor[vend].total+=liq;
+  });
+  var html='<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin-bottom:12px"><h4 style="margin:0 0 8px">Resumo por Vendedor(a) - 25%</h4><table><tr><th>Vendedor(a)</th><th>Qtd Vendas</th><th>Total Vendas</th><th>Comissão 25%</th></tr>';
+  Object.keys(porVendedor).sort().forEach(function(v){
+    var t=porVendedor[v];
+    html+='<tr><td style="text-align:left"><b>'+v+'</b></td><td>'+t.qtd+'</td><td>'+fmt(t.total)+'</td><td style="background:#e2e8f0;font-weight:bold">'+fmt(t.total*0.25)+'</td></tr>';
+  });
+  html+='</table></div>';
+  html+='<h4 style="margin:12px 0 8px">Detalhe por Venda</h4><table><tr><th>Data</th><th>Cliente</th><th>Vendedor(a)</th><th>Total</th><th>25%</th></tr>';
+  ordem.forEach(function(k, grupoIdx){
+    var g=mapa[k];
+    var corGrupo = (grupoIdx % 2 === 0) ? '#f8fafc' : '#ffffff'; var liq=g.total-g.desc;
+    html+='<tr><td>'+g.data+'</td><td style="text-align:left">'+g.cliente+'</td><td><b>'+g.vendedor+'</b></td><td>'+fmt(liq)+'</td><td>'+fmt(liq*0.25)+'</td></tr>';
+  });
+  html+='</table>';
+  document.getElementById('mensal').innerHTML=html;
+  document.getElementById('modalMensal').style.display='flex';
+}
+function abrirGrafico(){ 
+  document.getElementById('modalGraf').style.display='flex'; 
+  var vendasAgrupadas = {};
+  payload.dados.forEach(function(l){
+    var k = l['Carimbo de data/hora']+'|'+l['Cliente'];
+    if(!vendasAgrupadas[k]){
+      vendasAgrupadas[k] = {total:0, desc:0, dataStr: String(l['Carimbo de data/hora']||'').split(' ')[0]};
+    }
+    vendasAgrupadas[k].total += (Number(l['Quantidade'])||1)*(Number(l['Valor'])||0);
+    if(l['Desconto']) vendasAgrupadas[k].desc = Number(l['Desconto'])||0;
+  });
+  var porDia = {};
+  Object.values(vendasAgrupadas).forEach(function(v){
+    var d = v.dataStr||'';
+    if(!d) return;
+    if(!porDia[d]) porDia[d]=0;
+    porDia[d] += v.total - v.desc;
+  });
+  function parseBR(d){
+    var p = String(d).split('/');
+    if(p.length!==3) return 0;
+    return new Date(Number(p[2]), Number(p[1])-1, Number(p[0])).getTime();
+  }
+  var labels = Object.keys(porDia).sort(function(a,b){ return parseBR(a)-parseBR(b); });
+  var valores = labels.map(function(d){ return porDia[d]; });
+  var txt='<table><tr><th>Data</th><th>Total Bruto (Líquido)</th></tr>'; 
+  labels.forEach(function(k){ txt+='<tr><td>'+k+'</td><td style="font-weight:bold">'+fmt(porDia[k])+'</td></tr>'; }); 
+  txt+='<tr style="background:#e2e8f0;font-weight:bold"><td>Total</td><td>'+fmt(valores.reduce(function(a,b){return a+b;},0))+'</td></tr>';
+  txt+='</table>';
+  document.getElementById('grafTexto').innerHTML=txt; 
+  if(window._grafBarra) { try{ window._grafBarra.destroy(); }catch(e){} }
+  if(window._grafLinha) { try{ window._grafLinha.destroy(); }catch(e){} }
+  var ctxBar = document.getElementById('grafBarra').getContext('2d');
+  window._grafBarra = new Chart(ctxBar, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{ label: 'Vendas por Dia', data: valores, backgroundColor: '#334155', borderRadius: 6 }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: function(c){ return fmt(c.raw); } } } },
+      scales: { y: { beginAtZero:true, ticks: { callback: function(v){ return 'R$ '+v; } } } }
+    }
+  });
+  var ctxLin = document.getElementById('grafLinha').getContext('2d');
+  window._grafLinha = new Chart(ctxLin, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{ label: 'Evolução', data: valores, borderColor: '#64748b', backgroundColor: 'rgba(51,65,85,0.12)', tension: 0.35, fill: true, pointRadius: 4, pointBackgroundColor: '#64748b' }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: function(c){ return fmt(c.raw); } } } },
+      scales: { y: { beginAtZero:true, ticks: { callback: function(v){ return 'R$ '+v; } } } }
+    }
+  });
+}
+function fecharGrafico(){
+  document.getElementById('modalGraf').style.display='none';
+  if(window._grafBarra) { try{ window._grafBarra.destroy(); }catch(e){} window._grafBarra=null; }
+  if(window._grafLinha) { try{ window._grafLinha.destroy(); }catch(e){} window._grafLinha=null; }
+}
+function abrirEstoque(){ popularFiltrosCat(); renderEst(); document.getElementById('modalEst').style.display='flex'; }
+function abrirPrecos(){ 
+  var div=document.getElementById('listaPrecos'); 
+  var html='<div style="background:#f3f4f6;border-radius:8px;padding:8px 12px;margin-bottom:10px"><b>📦 Categorias - Preço por Categoria</b> <small style="color:#666">(exceto Óleo Essencial)</small></div>';
+  html+='<table><tr><th>Categoria</th><th>Venda</th><th>Custo</th><th>Lucro</th><th>Lucro %</th><th>Ação</th></tr>'; 
+  var catsFiltradas=(payload.categorias||[]).filter(function(c){ return !isOleoCat(c.categoria); });
+  catsFiltradas.forEach(function(c){ 
+    var lucro=c.preco-c.custo;
+    var perc=c.preco? (lucro/c.preco*100):0;
+    html+='<tr><td style="text-align:left"><b>'+c.categoria+'</b></td><td>'+fmt(c.preco)+'</td><td>'+fmt(c.custo)+'</td><td style="font-weight:bold;color:'+(lucro>0?'#334155':'#991b1b')+'">'+fmt(lucro)+'</td><td>'+perc.toFixed(0)+'%</td><td><button data-cat="'+c.categoria+'" onclick="editarCategoria(this.dataset.cat)" style="background:#fff;border:1px solid #334155;color:#334155;padding:4px 10px;border-radius:12px;cursor:pointer;font-size:11px">Editar</button></td></tr>'; 
+  }); 
+  if(catsFiltradas.length===0) html+='<tr><td colspan="6">Nenhuma categoria cadastrada</td></tr>';
+  html+='</table>'; 
+
+  // ÓLEOS ESSENCIAIS INDIVIDUAIS
+  var oleos = payload.produtos.filter(function(p){ return isOleoCat(p.categoria); }).sort(function(a,b){ return a.nome.localeCompare(b.nome); });
+  html+='<div style="background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;margin:18px 0 10px"><b>🌿 Óleos Essenciais - Individuais</b> <small style="color:#334155">('+oleos.length+' produtos com preço e custo próprios)</small></div>';
+  html+='<table><tr><th style="text-align:left">Código - Produto</th><th>Venda</th><th>Custo</th><th>Lucro</th><th>Lucro %</th><th>Estoque</th><th>Ação</th></tr>';
+  if(oleos.length===0){
+    html+='<tr><td colspan="7" style="padding:12px;color:#999">Nenhum óleo essencial cadastrado na categoria Óleo Essencial</td></tr>';
+  } else {
+    oleos.forEach(function(p){
+      var venda=Number(p.valor)||0;
+      var custo=Number(p.custo)||0;
+      var lucro=venda-custo;
+      var perc=venda? (lucro/venda*100):0;
+      var est=payload.estoque.find(function(e){ return String(e.codigo).toLowerCase()===String(p.codigo).toLowerCase(); });
+      var qtd=est?est.qtd:0;
+      html+='<tr><td style="text-align:left"><b>'+p.codigo+'</b> - '+p.nome+'</td><td style="background:#f8fafc;font-weight:bold">'+fmt(venda)+'</td><td style="background:#f8fafc">'+fmt(custo)+'</td><td style="font-weight:bold;color:'+(lucro>0?'#334155':'#991b1b')+'">'+fmt(lucro)+'</td><td>'+perc.toFixed(0)+'%</td><td>'+qtd+'</td><td><button data-cod="'+p.codigo+'" onclick="editarOleo(this.dataset.cod)" style="background:#fff;border:1px solid #334155;color:#334155;padding:4px 10px;border-radius:12px;cursor:pointer;font-size:11px">Editar</button></td></tr>';
+    });
+  }
+  html+='</table>';
+  html+='<div style="margin-top:10px;font-size:11px;color:#666;background:#fafafa;padding:8px;border-radius:8px">💡 Dica: clique em Editar no óleo para alterar venda e custo. O lucro é calculado automaticamente.</div>';
+
+  div.innerHTML=html; 
+  document.getElementById('modalPrecos').style.display='flex'; 
+}
+function editarOleo(codigo){
+  var p=payload.produtos.find(function(x){ return String(x.codigo).toLowerCase()===String(codigo).toLowerCase(); });
+  if(!p) return;
+  var novaVenda=prompt('Nova VENDA para '+p.nome+' (atual: '+fmt(p.valor)+'):', p.valor);
+  if(novaVenda===null) return;
+  var novoCusto=prompt('Novo CUSTO para '+p.nome+' (atual: '+fmt(p.custo)+'):', p.custo);
+  if(novoCusto===null) return;
+  google.script.run.withSuccessHandler(function(){ alert('✅ Atualizado!'); location.reload(); }).withFailureHandler(function(e){ alert('Erro: '+e.message); }).atualizarProdutoIndividual({codigo:codigo, venda:novaVenda, custo:novoCusto});
+}
+
+function editarCategoria(cat){
+  var c=payload.categorias.find(function(x){ return x.categoria===cat; });
+  if(!c) return;
+  document.getElementById('novaCatNome').value=c.categoria;
+  document.getElementById('novaCatVenda').value=c.preco;
+  document.getElementById('novaCatCusto').value=c.custo;
+  document.getElementById('novaCatNome').focus();
+}
+function salvarCategoria(){
+  var d={
+    categoria:document.getElementById('novaCatNome').value,
+    preco:document.getElementById('novaCatVenda').value,
+    precoVenda:document.getElementById('novaCatVenda').value,
+    custo:document.getElementById('novaCatCusto').value
+  };
+  if(!d.categoria){ alert('Digite categoria'); return; }
+  google.script.run.withSuccessHandler(function(){ location.reload(); }).withFailureHandler(function(e){ alert('Erro: '+e.message); }).salvarCategoria(d);
+}
+function renderEst(){ 
+  var fNome=(document.getElementById('buscaEst')?.value||'').toLowerCase(); 
+  var fCat=document.getElementById('filtroCatEst')?.value||''; 
+  var div=document.getElementById('tabelaEst'); 
+  if(!div) return;
+  // DEDUP - agrupa por código (soma qtd) para evitar duplicidade como código 30
+  var mapaAgg={};
+  payload.estoque.forEach(function(e){
+    var key = String(e.codigo||e.nome||'').toLowerCase().trim();
+    if(!key) return;
+    if(!mapaAgg[key]) mapaAgg[key]= {codigo:e.codigo, nome:e.nome, qtd:Number(e.qtd)||0};
+    else mapaAgg[key].qtd += Number(e.qtd)||0;
+  });
+  var estoqueUnico = Object.values(mapaAgg);
+
+  var html='<table><tr><th>Código</th><th style="text-align:left">Nome</th><th>Categoria</th><th>Qtd</th><th>Venda Real</th><th>Custo Real</th><th>Lucro</th><th>Status</th></tr>'; 
+  var filtrados = estoqueUnico.filter(function(e){ 
+    if(Number(e.qtd)===0) return false; // esconde zerados
+    var p=payload.produtos.find(function(pr){ return String(pr.codigo).toLowerCase()==String(e.codigo).toLowerCase(); });
+    if(!p) p=payload.produtos.find(function(pr){ return String(pr.nome).toLowerCase()===String(e.nome).toLowerCase(); });
+    var cat=p?p.categoria:''; 
+    if(fCat && cat!==fCat) return false;
+    if(fNome){
+      var buscaOk = e.nome.toLowerCase().indexOf(fNome)>-1 || cat.toLowerCase().indexOf(fNome)>-1 || String(e.codigo).toLowerCase().indexOf(fNome)>-1;
+      if(!buscaOk) return false;
+    }
+    return true;
+  });
+  filtrados.sort(function(a,b){ 
+    // negativos primeiro para acertar
+    if(a.qtd<0 && b.qtd>=0) return -1;
+    if(b.qtd<0 && a.qtd>=0) return 1;
+    return a.nome.localeCompare(b.nome); 
+  });
+  filtrados.forEach(function(e){ 
+    var p=payload.produtos.find(function(pr){ return String(pr.codigo).toLowerCase()==String(e.codigo).toLowerCase(); });
+    if(!p) p=payload.produtos.find(function(pr){ return String(pr.nome).toLowerCase()===String(e.nome).toLowerCase(); });
+    var cat=p?p.categoria:'-'; 
+    var venda=getPrecoReal(p);
+    var custo=getCustoReal(p);
+    if(venda===0 && cat==='-' ){
+      var catEncontrada = payload.categorias.find(function(cc){ return e.nome.toLowerCase().indexOf(cc.categoria.toLowerCase())>-1; });
+      if(catEncontrada){ venda=catEncontrada.preco; custo=catEncontrada.custo; cat=catEncontrada.categoria; }
+    }
+    var lucro=venda-custo;
+    var isNegativo = Number(e.qtd)<0;
+    var st, cor, rowStyle='';
+    if(isNegativo){
+      st='ACERTAR!'; cor='#fecaca'; rowStyle='background:#fee2e2;color:#b91c1c;font-weight:bold;';
+    } else if(e.qtd<=3){
+      st='Baixo'; cor='#f1f5f9'; rowStyle='';
+    } else {
+      st='OK'; cor='#dcfce7'; rowStyle='';
+    }
+    var tagOleo=isOleoCat(cat)?'<br><small style="color:#334155">Óleo</small>':'';
+    html+='<tr style="'+rowStyle+'"><td>'+e.codigo+'</td><td style="text-align:left">'+e.nome+tagOleo+'</td><td>'+cat+'</td><td style="'+(isNegativo?'color:#991b1b;font-size:16px':'')+'">'+e.qtd+'</td><td>'+fmt(venda)+'</td><td>'+fmt(custo)+'</td><td style="font-weight:bold;color:'+(isNegativo?'#991b1b':(lucro>0?'#334155':'#991b1b'))+'">'+fmt(lucro)+'</td><td><span style="background:'+cor+';padding:4px 10px;border-radius:12px;font-size:11px;'+(isNegativo?'border:1px solid #991b1b;color:#b91c1c':'')+'">'+st+'</span></td></tr>'; 
+  }); 
+  html+='</table>'; 
+  if(filtrados.length===0) html+='<div style="padding:16px;text-align:center;color:#999"><b style="color:#334155">✅ Tudo certo!</b><br>Nenhum produto com estoque negativo ou baixo.<br><small>Zerados estão ocultos.</small></div>';
+  else {
+    var qtdNeg = filtrados.filter(function(e){ return e.qtd<0; }).length;
+    var qtdBaixo = filtrados.filter(function(e){ return e.qtd>0 && e.qtd<=3; }).length;
+    html='<div style="display:flex;gap:8px;margin-bottom:8px;font-size:12px"><span style="background:#fee2e2;color:#b91c1c;padding:4px 10px;border-radius:12px;border:1px solid #fecaca"><b>'+qtdNeg+'</b> negativos para acertar</span><span style="background:#f1f5f9;padding:4px 10px;border-radius:12px"><b>'+qtdBaixo+'</b> com estoque baixo</span><span style="background:#f3f4f6;padding:4px 10px;border-radius:12px">Zerados ocultos | Duplicados somados</span></div>'+html;
+  }
+  div.innerHTML=html; 
+}
+function abrirFormNovo(){ document.getElementById('formAdd').style.display='none'; var fn=document.getElementById('formNovo'); fn.style.display=fn.style.display=='block'?'none':'block'; }
+function abrirFormAdd(){ document.getElementById('formNovo').style.display='none'; var fa=document.getElementById('formAdd'); fa.style.display=fa.style.display=='block'?'none':'block'; popularFiltrosCat(); renderAddList(); }
+function renderAddList(){ 
+  var fNome=(document.getElementById('buscaAdd')?.value||'').toLowerCase(); 
+  var fCat=document.getElementById('filtroCatAdd')?.value||''; 
+  var lista=payload.produtos.filter(function(p){ 
+    var okCat=!fCat || p.categoria===fCat; 
+    var okNome=!fNome || p.nome.toLowerCase().indexOf(fNome)>-1 || p.categoria.toLowerCase().indexOf(fNome)>-1 || String(p.codigo).toLowerCase().indexOf(fNome)>-1; 
+    return okCat && okNome; 
+  }).sort(function(a,b){ if(a.categoria<b.categoria) return -1; if(a.categoria>b.categoria) return 1; return a.nome.localeCompare(b.nome); }); 
+  document.getElementById('infoCat').innerHTML = fCat ? 'Categoria: <b>'+fCat+'</b> - '+lista.length+' produtos' : 'Mostrando '+lista.length+' produtos'; 
+  var html='<table><tr><th style="text-align:left">Produto</th><th>Categoria</th><th>Atual</th><th>Venda Real</th><th>Custo Real</th><th>Qtd</th><th>Ação</th></tr>'; 
+  lista.slice(0,200).forEach(function(p){ 
+    var est=payload.estoque.find(function(e){ return String(e.codigo).toLowerCase()==String(p.codigo).toLowerCase(); }); 
+    var atual=est?est.qtd:0; 
+    html+='<tr><td style="text-align:left"><b>'+p.codigo+'</b> - '+p.nome+'</td><td>'+p.categoria+'</td><td>'+atual+'</td><td>'+fmt(getPrecoReal(p))+'</td><td>'+fmt(getCustoReal(p))+'</td><td><input id="qtd_'+p.codigo+'" type="number" style="width:80px;padding:6px;border-radius:12px;border:1px solid #ddd;text-align:center" placeholder="0"></td><td><button data-cod="'+p.codigo+'" onclick="adicionarIndividual(this.dataset.cod)" style="background:#334155;color:#fff;border:none;padding:6px 14px;border-radius:12px;cursor:pointer">Adicionar</button></td></tr>'; 
+  }); 
+  html+='</table>'; 
+  document.getElementById('listaAdd').innerHTML=html; 
+}
+function adicionarIndividual(c){
+  var el=document.getElementById('qtd_'+c);
+  var qtdAdd=Number(el?el.value:0);
+  if(!qtdAdd||qtdAdd==0){ alert('Digite a quantidade'); return; }
+  var btn=el ? el.parentElement.nextElementSibling.querySelector('button') : null;
+  if(btn){ btn.disabled=true; btn.innerText='...'; }
+  // atualiza local na hora - sem F5
+  var est=payload.estoque.find(function(e){ return String(e.codigo).toLowerCase()===String(c).toLowerCase(); });
+  if(est){ est.qtd = Number(est.qtd||0)+qtdAdd; }
+  else { payload.estoque.push({codigo:c,nome:c,qtd:qtdAdd}); }
+  renderAddList();
+  try{ renderEst(); }catch(e){}
+  if(el) el.value='';
+  // salva no Sheets em segundo plano
+  google.script.run.withSuccessHandler(function(){
+    if(btn){ btn.disabled=false; btn.innerText='Adicionar'; btn.style.background='#334155'; setTimeout(function(){ btn.style.background='#334155'; },800); }
+  }).withFailureHandler(function(e){
+    alert('Erro ao salvar no Sheets: '+e.message+'\n\nMas já atualizei na tela. Dê F5 para conferir.');
+    if(btn){ btn.disabled=false; btn.innerText='Adicionar'; }
+  }).adicionarEstoque(c,qtdAdd);
+}
+function salvarNovo(){ 
+  var d={
+    codigo:document.getElementById('novoCodigo').value,
+    nome:document.getElementById('novoNome').value,
+    categoria:document.getElementById('novoCategoria').value||'Óleo Essencial',
+    valorVenda:document.getElementById('novoValorVenda').value,
+    custo:document.getElementById('novoCusto').value,
+    qtd:document.getElementById('novoQtd').value
+  }; 
+  if(!d.codigo||!d.nome){ alert('Código e nome obrigatórios'); return; } 
+  if(!d.valorVenda){ alert('Informe o Valor de Venda do óleo'); return; }
+  google.script.run.withSuccessHandler(function(){ location.reload(); }).withFailureHandler(function(e){ alert('Erro: '+e.message); }).adicionarNovoProduto(d); 
+}
+carregarDados();
+</script></body></html>

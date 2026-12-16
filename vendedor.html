@@ -1,0 +1,212 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Portal do Vendedor</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1f2937">
+<style>
+body{font-family:Inter,Arial,sans-serif;margin:0;background:#f1f5f9;color:#1e293b}
+.header{background:#1f2937;color:#fff;text-align:center;padding:14px;font-weight:600;font-size:18px;letter-spacing:.3px}
+.wrap{max-width:1100px;margin:12px auto;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08);border:1px solid #e2e8f0}
+.section{padding:14px}
+label{font-size:12px;font-weight:700;color:#334155;text-transform:uppercase;letter-spacing:.3px}
+input,select{font-family:Inter,Arial,sans-serif;color:#1e293b;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;width:100%;box-sizing:border-box;background:#fff}
+input:focus,select:focus{outline:none;border-color:#334155!important}
+.btn{padding:10px 18px;border-radius:8px;border:1px solid #334155;background:#334155;color:#fff;cursor:pointer;font-size:13px;font-weight:600;text-decoration:none;transition:background .15s}
+.btn:hover{background:#1e293b}
+.btn-sec{background:#fff;color:#334155;border:1px solid #cbd5e1}.btn-sec:hover{background:#f1f5f9}
+.btn-sm{padding:6px 12px;font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:12px}th{background:#e2e8f0;padding:10px 6px;color:#334155;font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.3px}
+td{padding:8px 6px;border-bottom:1px solid #e2e8f0;text-align:center;vertical-align:middle}
+.zebra tr:nth-child(even), #tbodyProd tr:nth-child(even), #tbodyCarrinho tr:nth-child(even){background:#f8fafc}
+.zebra tr:nth-child(odd), #tbodyProd tr:nth-child(odd), #tbodyCarrinho tr:nth-child(odd){background:#fff}
+.zebra tr:hover, #tbodyProd tr:hover, #tbodyCarrinho tr:hover{background:#f1f5f9}
+.total-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;display:flex;justify-content:space-between;align-items:center}
+.total-box b{font-size:20px;color:#0f172a}
+.badge{display:inline-block;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600;background:#e2e8f0;color:#334155}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,.2);display:none;z-index:10000}
+
+/* --- CORREÇÃO RESPONSIVO VENDEDOR - só CSS --- */
+@media (max-width: 980px){
+  .wrap{margin:8px !important;border-radius:10px !important}
+  .section[style*="grid-template-columns:1fr 1fr"]{grid-template-columns:1fr !important}
+  .section > div[style*="max-height"]{overflow-x:auto !important;-webkit-overflow-scrolling:touch}
+  .section table{min-width:520px}
+  .total-box{flex-wrap:wrap;gap:10px}
+}
+</style>
+</head><body>
+<div class="wrap">
+<div class="header">PORTAL DO VENDEDOR</div>
+<div class="section" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+<div><label>Cliente</label><input id="cliente" placeholder="Nome do cliente"></div>
+<div><label>Vendedor(a)</label><div style="display:flex;gap:6px"><select id="vendedor" style="flex:1"><option value="">Selecione a vendedora</option></select><button type="button" class="btn btn-sec" onclick="abrirNovoVendedor()" title="Cadastrar nova vendedora" style="padding:10px 12px;font-size:14px;line-height:1">✏️</button></div><div id="novoVendedorBox" style="display:none;margin-top:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px"><label style="margin-bottom:6px;display:block">Nova vendedora</label><div style="display:flex;gap:6px"><input id="novoVendedorNome" placeholder="Nome da nova vendedora" style="flex:1"><button type="button" class="btn btn-sm" onclick="salvarNovoVendedor()">Salvar</button><button type="button" class="btn btn-sec btn-sm" onclick="fecharNovoVendedor()">Cancelar</button></div></div></div>
+<div><label>Forma de Pagamento</label><select id="forma"><option value="Pix">Pix</option><option value="Dinheiro">Dinheiro</option><option value="Crédito">Crédito</option><option value="Débito">Débito</option><option value="Fiado">Fiado</option></select></div>
+<div><label>Desconto (R$)</label><input id="desconto" type="text" inputmode="numeric" value="0,00" placeholder="0,00" autocomplete="off"></div>
+</div>
+
+<div class="section" style="border-top:1px solid #e2e8f0">
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<input id="busca" placeholder="🔍 Buscar produto por nome, código ou categoria..." oninput="renderProdutos()" style="flex:1;min-width:220px">
+<select id="filtroCat" onchange="renderProdutos()" style="max-width:220px"><option value="">Todas categorias</option></select>
+</div>
+<div style="margin-top:12px;max-height:38vh;overflow:auto;border:1px solid #e2e8f0;border-radius:10px" class="zebra">
+<table><thead><tr><th style="text-align:left">Produto</th><th>Categoria</th><th>Preço</th><th>Estoque</th><th>Qtd</th><th>Ação</th></tr></thead><tbody id="tbodyProd"></tbody></table>
+</div>
+<div id="infoCat" style="padding:8px 10px;background:#f8fafc;font-size:12px;border-radius:8px;margin-top:8px;color:#64748b"></div>
+</div>
+
+<div class="section" style="border-top:1px solid #e2e8f0">
+<h3 style="margin:0 0 10px;color:#0f172a">🛒 Carrinho</h3>
+<div style="max-height:28vh;overflow:auto;border:1px solid #e2e8f0;border-radius:10px" class="zebra">
+<table><thead><tr><th style="text-align:left">Produto</th><th>Categoria</th><th>Qtd</th><th>Valor</th><th>Subtotal</th><th>Ação</th></tr></thead><tbody id="tbodyCarrinho"></tbody></table>
+</div>
+<div class="total-box" style="margin-top:12px">
+<div><span style="color:#64748b;font-size:12px">Subtotal</span><br><b id="subtotalTxt">R$ 0,00</b></div>
+<div><span style="color:#64748b;font-size:12px">Desconto</span><br><b id="descontoTxt">R$ 0,00</b></div>
+<div><span style="color:#64748b;font-size:12px">Total</span><br><b id="totalTxt">R$ 0,00</b></div>
+</div>
+<div style="display:flex;gap:8px;justify-content:center;margin-top:14px">
+<button class="btn btn-sec" onclick="limparCarrinho()">Limpar</button>
+<button class="btn" onclick="finalizarVenda()" style="padding:12px 28px">✅ Finalizar Venda</button>
+</div>
+<div id="msg" style="text-align:center;margin-top:10px;font-size:12px;color:#64748b"></div>
+</div>
+</div>
+<div id="toast"></div>
+<script>
+var payload = null;
+var API_URL = 'https://script.google.com/macros/s/AKfycby-54KreV9IFr-imUZd5KR89ZxotG9m4rHQrgCvyofpbanKN9BrtbLQB3c_jBUinmhS/exec';
+localStorage.setItem('API_URL', API_URL);
+function carregarDadosVend(){ var s=document.createElement('script'); s.src=API_URL+'?api=jsonp&callback=receberDadosVend&_='+Date.now(); document.head.appendChild(s); }
+function receberDadosVend(d){ payload=d; init(); }
+
+var carrinho = [];
+function fmt(v){ return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
+function parseValorBR(str){ var s=String(str||'').replace(/[^0-9,\.\-]/g,'').trim(); if(!s) return 0; if(s.indexOf(',')!==-1){ s=s.replace(/\./g,'').replace(',','.'); } return Number(s)||0; }
+function formatarDescontoInput(){ var el=document.getElementById('desconto'); var v=parseValorBR(el.value); el.value=v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function mascararDesconto(){
+  var el=document.getElementById('desconto');
+  var digitos=String(el.value||'').replace(/\D/g,'');
+  if(!digitos){ el.value='0,00'; return; }
+  var centavos=parseInt(digitos,10)||0;
+  var valor=centavos/100;
+  el.value=valor.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function getVendedoresExtras(){ try{ return JSON.parse(localStorage.getItem('vendedoresExtras')||'[]'); }catch(e){ return []; } }
+function abrirNovoVendedor(){ document.getElementById('novoVendedorBox').style.display='block'; var inp=document.getElementById('novoVendedorNome'); inp.value=''; setTimeout(function(){ inp.focus(); },50); }
+function fecharNovoVendedor(){ document.getElementById('novoVendedorBox').style.display='none'; document.getElementById('novoVendedorNome').value=''; }
+function salvarNovoVendedor(){
+  var nome=(document.getElementById('novoVendedorNome').value||'').trim();
+  if(!nome){ alert('Digite o nome da nova vendedora'); return; }
+  var sel=document.getElementById('vendedor');
+  var existe=false; for(var i=0;i<sel.options.length;i++){ if(sel.options[i].value.toLowerCase()===nome.toLowerCase()){ existe=true; break; } }
+  if(existe){ alert('Essa vendedora já existe na lista'); sel.value=nome; fecharNovoVendedor(); return; }
+  var extras=getVendedoresExtras(); extras.push(nome); try{ localStorage.setItem('vendedoresExtras', JSON.stringify(extras)); }catch(e){}
+  var o=document.createElement('option'); o.value=nome; o.textContent=nome; sel.appendChild(o); sel.value=nome;
+  fecharNovoVendedor(); showToast('Vendedora cadastrada: '+nome);
+}
+function isOleoCat(cat){ var c=String(cat||'').toLowerCase().trim(); return c==='oleo essencial' || c==='óleo essencial'; }
+function getPrecoReal(p){
+  if(!p) return 0;
+  if(isOleoCat(p.categoria)) return Number(p.valor)||0;
+  var cat=(payload.categorias||[]).find(function(c){ return c.categoria===p.categoria; });
+  if(cat) return Number(cat.preco)||Number(p.valor)||0;
+  return Number(p.valor)||0;
+}
+function getEstoque(codigo){
+  var e=(payload.estoque||[]).find(function(x){ return String(x.codigo).toLowerCase()===String(codigo).toLowerCase(); });
+  return e ? Number(e.qtd)||0 : 0;
+}
+function init(){
+  var cats=[...new Set(payload.produtos.map(function(p){return p.categoria;}).filter(Boolean))].sort();
+  (payload.categorias||[]).forEach(function(c){ if(cats.indexOf(c.categoria)==-1) cats.push(c.categoria); });
+  cats.sort().forEach(function(c){ var o=document.createElement('option'); o.value=c; o.textContent=c; document.getElementById('filtroCat').appendChild(o); });
+  var vends=[];
+  (payload.dados||[]).forEach(function(d){ if(d['Vendedor(a)'] && vends.indexOf(d['Vendedor(a)'])==-1) vends.push(d['Vendedor(a)']); });
+  getVendedoresExtras().forEach(function(v){ if(v && vends.indexOf(v)==-1) vends.push(v); });
+  vends.sort().forEach(function(v){ var o=document.createElement('option'); o.value=v; o.textContent=v; document.getElementById('vendedor').appendChild(o); });
+  renderProdutos();
+  renderCarrinho();
+  document.getElementById('desconto').addEventListener('input', function(){ mascararDesconto(); renderCarrinho(); });
+  document.getElementById('desconto').addEventListener('blur', function(){ mascararDesconto(); renderCarrinho(); });
+  document.getElementById('desconto').addEventListener('focus', function(){ this.select(); });
+  document.getElementById('forma').addEventListener('change', renderCarrinho);
+}
+function renderProdutos(){
+  var busca=(document.getElementById('busca').value||'').toLowerCase();
+  var cat=document.getElementById('filtroCat').value||'';
+  var lista=payload.produtos.filter(function(p){
+    if(cat && p.categoria!==cat) return false;
+    if(busca && (p.nome.toLowerCase().indexOf(busca)==-1 && String(p.codigo).toLowerCase().indexOf(busca)==-1 && p.categoria.toLowerCase().indexOf(busca)==-1)) return false;
+    return true;
+  }).sort(function(a,b){ return a.nome.localeCompare(b.nome); });
+  document.getElementById('infoCat').innerHTML = cat ? 'Categoria: <b>'+cat+'</b> - '+lista.length+' produtos' : 'Mostrando '+lista.length+' produtos';
+  var tbody=document.getElementById('tbodyProd');
+  if(lista.length===0){ tbody.innerHTML='<tr><td colspan="6" style="padding:16px;color:#94a3b8">Nenhum produto encontrado</td></tr>'; return; }
+  var html='';
+  lista.slice(0,200).forEach(function(p){
+    var est=getEstoque(p.codigo);
+    var preco=getPrecoReal(p);
+    var codSafe=String(p.codigo).replace(/"/g,'&quot;');
+    var badge = est<=0 ? '<span class="badge" style="background:#fee2e2;color:#991b1b">Sem estoque</span>' : (est<=3 ? '<span class="badge" style="background:#fef3c7;color:#92400e">Baixo: '+est+'</span>' : '<span class="badge">'+est+'</span>');
+    html+='<tr><td style="text-align:left"><b>'+p.codigo+'</b> - '+p.nome+'</td><td>'+p.categoria+'</td><td>'+fmt(preco)+'</td><td>'+badge+'</td><td><input id="qtd_'+codSafe+'" type="number" min="1" value="1" style="width:70px;padding:6px;text-align:center"></td><td><button data-cod="'+codSafe+'" onclick="adicionarAoCarrinho(this.dataset.cod)" class="btn btn-sm">Adicionar</button></td></tr>';
+  });
+  tbody.innerHTML=html;
+}
+function adicionarAoCarrinho(codigo){
+  var p=payload.produtos.find(function(x){ return String(x.codigo)===String(codigo); });
+  if(!p) return;
+  var el=document.getElementById('qtd_'+codigo);
+  var qtd=Number(el?el.value:1)||1;
+  var est=getEstoque(codigo);
+  var ja=carrinho.find(function(i){ return String(i.codigo)===String(codigo) && String(i.categoria||'')===String(p.categoria||''); });
+  var totalQtd = (ja?ja.qtd:0)+qtd;
+  if(est>0 && totalQtd>est){ if(!confirm('Estoque atual: '+est+'. Deseja adicionar mesmo assim?')) return; }
+  if(ja){ ja.qtd+=qtd; }
+  else { carrinho.push({codigo:p.codigo, nome:p.nome, categoria:p.categoria||'', valor:getPrecoReal(p), qtd:qtd}); }
+  renderCarrinho();
+  showToast('Adicionado: '+p.nome);
+}
+function renderCarrinho(){
+  var tbody=document.getElementById('tbodyCarrinho');
+  if(carrinho.length===0){ tbody.innerHTML='<tr><td colspan="6" style="padding:16px;color:#94a3b8">Carrinho vazio</td></tr>'; }
+  else {
+    var html='';
+    carrinho.forEach(function(it,idx){
+      var sub=it.qtd*it.valor;
+      html+='<tr><td style="text-align:left">'+it.nome+'</td><td>'+(it.categoria||'')+'</td><td>'+it.qtd+'</td><td>'+fmt(it.valor)+'</td><td style="font-weight:700">'+fmt(sub)+'</td><td><button data-idx="'+idx+'" onclick="removerItem(this.dataset.idx)" class="btn btn-sec btn-sm">Remover</button></td></tr>';
+    });
+    tbody.innerHTML=html;
+  }
+  var subtotal=carrinho.reduce(function(a,i){ return a+i.qtd*i.valor; },0);
+  var desc=parseValorBR(document.getElementById('desconto').value)||0;
+  var total=subtotal-desc;
+  if(total<0) total=0;
+  document.getElementById('subtotalTxt').innerText=fmt(subtotal);
+  document.getElementById('descontoTxt').innerText=fmt(desc);
+  document.getElementById('totalTxt').innerText=fmt(total);
+}
+function removerItem(idx){ carrinho.splice(Number(idx),1); renderCarrinho(); }
+function limparCarrinho(){ carrinho=[]; renderCarrinho(); }
+function showToast(msg){
+  var t=document.getElementById('toast'); t.innerText=msg; t.style.display='block'; setTimeout(function(){ t.style.display='none'; },2000);
+}
+function finalizarVenda(){
+  var cliente=document.getElementById('cliente').value.trim();
+  var vendedor=document.getElementById('vendedor').value;
+  var forma=document.getElementById('forma').value;
+  var desconto=parseValorBR(document.getElementById('desconto').value)||0;
+  if(!cliente){ alert('Informe o cliente'); return; }
+  if(!vendedor){ alert('Selecione a vendedora'); return; }
+  if(carrinho.length===0){ alert('Adicione pelo menos um produto'); return; }
+  var obj={cliente:cliente, vendedor:vendedor, forma:forma, desconto:desconto, itens:carrinho.map(function(i){ return {codigo:i.codigo, nome:i.nome, categoria:i.categoria||'', qtd:i.qtd, valor:i.valor}; })};
+  var btn=document.querySelector('button[onclick="finalizarVenda()"]');
+  if(btn){ btn.disabled=true; btn.innerText='Salvando...'; }
+  google.script.run.withSuccessHandler(function(){
+    showToast('✅ Venda registrada!');
+    carrinho=[]; document.getElementById('cliente').value=''; document.getElementById('desconto').value='0,00';
+    renderCarrinho(); renderProdutos();
+    if(btn){ btn.disabled=false; btn.innerText='✅ Finalizar Venda'; }
+  }).withFailureHandler(function(e){
+    alert('Erro: '+e.message);
+    if(btn){ btn.disabled=false; btn.innerText='✅ Finalizar Venda'; }
+  }).registrarVendaVendedor(obj);
+}
+carregarDadosVend();
+</script></body></html>
