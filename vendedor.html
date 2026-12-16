@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Portal do Vendedor</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1f2937">
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Portal do Vendedor</title><link rel="manifest" href="manifest-vendedor.json"><meta name="theme-color" content="#1f2937">
 <style>
 body{font-family:Inter,Arial,sans-serif;margin:0;background:#f1f5f9;color:#1e293b}
 .header{background:#1f2937;color:#fff;text-align:center;padding:14px;font-weight:600;font-size:18px;letter-spacing:.3px}
@@ -209,4 +209,7 @@ function finalizarVenda(){
   }).registrarVendaVendedor(obj);
 }
 carregarDadosVend();
-</script></body></html>
+</script><script>
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw-vendedor.js').catch(function(){}); }
+</script>
+</body></html>
