@@ -39,9 +39,20 @@ input:focus,select:focus{outline:none;border-color:#334155!important}
   .card b{font-size:16px !important}
   .modal .box{width:97vw !important;max-width:97vw !important}
 }
+
+/* --- TELA DE SENHA DASHBOARD --- */
+#telaSenha{position:fixed;inset:0;background:#1f2937;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px}
+#telaSenha .box{background:#fff;border-radius:14px;padding:24px 22px;max-width:360px;width:100%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#telaSenha h2{margin:0 0 6px;font-size:20px;color:#0f172a}
+#telaSenha p{margin:0 0 14px;font-size:13px;color:#64748b}
+#telaSenha input{font-size:16px;text-align:center}
+#telaSenha .btn{width:100%;margin-top:12px;padding:12px}
+#erroSenha{color:#dc2626;font-size:13px;margin-top:10px;min-height:18px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head><body>
+<div id="telaSenha"><div class="box"><h2>🔒 Dashboard de Vendas</h2><p>Digite a senha do Admin</p><input id="inputSenha" type="password" placeholder="Senha" autocomplete="off" onkeydown="if(event.key==='Enter')entrarDashboard()"><label style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:12px;font-size:13px;color:#475569;text-transform:none;letter-spacing:0;font-weight:400;cursor:pointer"><input id="lembrarSenha" type="checkbox" checked style="width:auto"> Lembrar neste aparelho</label><button class="btn" onclick="entrarDashboard()">Entrar</button><div id="erroSenha"></div></div></div>
+
 <div class="wrap">
 <div class="header">DASHBOARD DE VENDAS</div>
 <div class="btns">
@@ -52,6 +63,8 @@ input:focus,select:focus{outline:none;border-color:#334155!important}
 <button class="btn" onclick="abrirEstoque()">📦 Estoque</button>
 <button class="btn" onclick="abrirPrecos()">💲 Preços / Custos</button>
 <a id="linkVend" class="btn btn-sec" target="_blank">🔗 Link Vendedor(a)</a>
+<button class="btn" onclick="abrirVendedores()">👥 Vendedores</button>
+<button class="btn btn-sec" onclick="sairDashboard()">Sair</button>
 </div>
 <div class="cards">
 <div class="card"><b id="qtdVendas">0</b><small>Vendas</small></div>
@@ -63,6 +76,32 @@ input:focus,select:focus{outline:none;border-color:#334155!important}
 <div style="max-height:68vh;overflow:auto"><table><thead><tr><th>DATA</th><th>CLIENTE</th><th>PRODUTO</th><th>QTD</th><th>VALOR</th><th>SUBTOTAL</th><th>DESCONTO</th><th>TOTAL</th><th>FORMA</th><th>VENDEDOR</th><th>SITUAÇÃO</th></tr></thead><tbody id="tbody"></tbody></table></div>
 <div style="padding:8px 12px;font-size:11px;color:#999" id="debug"></div>
 </div>
+
+<div id="modalVendedores" class="modal"><div class="box" style="min-width:720px;max-width:96vw">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+<h3 style="margin:0">👥 Vendedores</h3>
+<button class="btn" onclick="document.getElementById('modalVendedores').style.display='none'">X</button>
+</div>
+<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin:14px 0">
+<b>Novo vendedor</b>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+<input id="novoVendNome" placeholder="Nome, igual ao dos relatórios" style="flex:2;min-width:200px;padding:10px;border-radius:20px;border:1px solid #ddd">
+<input id="novoVendPin" placeholder="PIN de 6 dígitos" inputmode="numeric" maxlength="6" style="flex:1;min-width:150px;padding:10px;border-radius:20px;border:1px solid #ddd">
+<button class="btn" onclick="cadastrarVendedorDash()">Cadastrar</button>
+</div>
+<small style="color:#64748b">O PIN não fica guardado na planilha, só o código dele. Passe o PIN só para esse vendedor.</small>
+</div>
+<div id="listaVendedores" class="zebra" style="max-height:42vh;overflow:auto;border:1px solid #e2e8f0;border-radius:10px"></div>
+<div style="border-top:2px solid #334155;margin-top:16px;padding-top:12px">
+<b>Trocar minha senha do Admin</b>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+<input id="senhaAtualAdmin" type="password" placeholder="Senha atual" style="flex:1;min-width:180px;padding:10px;border-radius:20px;border:1px solid #ddd">
+<input id="novaSenhaAdmin" type="password" placeholder="Nova senha, mínimo 8 caracteres" style="flex:1;min-width:220px;padding:10px;border-radius:20px;border:1px solid #ddd">
+<button class="btn btn-sec" onclick="alterarSenhaAdminDash()">Trocar senha</button>
+</div>
+<small style="color:#64748b">Ao trocar, todos os aparelhos logados como Admin precisam entrar de novo. Os PINs dos vendedores não mudam.</small>
+</div>
+</div></div>
 
 <div id="modalGraf" class="modal"><div class="box" style="min-width:820px;max-width:96vw"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">📈 Vendas por Dia</h3><button class="btn" onclick="fecharGrafico()">X</button></div>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:14px">
@@ -147,16 +186,183 @@ input:focus,select:focus{outline:none;border-color:#334155!important}
 var payload = null;
 var API_URL = 'https://script.google.com/macros/s/AKfycby-54KreV9IFr-imUZd5KR89ZxotG9m4rHQrgCvyofpbanKN9BrtbLQB3c_jBUinmhS/exec';
 localStorage.setItem('API_URL', API_URL);
+var TOKEN_DASH = localStorage.getItem('tokenDash') || sessionStorage.getItem('tokenDash') || '';
+localStorage.removeItem('senhaDash'); sessionStorage.removeItem('senhaDash');
+function mostrarTelaSenha(msg){
+  var t=document.getElementById('telaSenha'); if(t) t.style.display='flex';
+  var e=document.getElementById('erroSenha'); if(e && msg) e.innerText=msg;
+}
+function esconderTelaSenha(){ var t=document.getElementById('telaSenha'); if(t) t.style.display='none'; }
+function limparTokenDash(){
+  TOKEN_DASH='';
+  localStorage.removeItem('tokenDash');
+  sessionStorage.removeItem('tokenDash');
+}
+function sairDashboard(){
+  limparTokenDash();
+  location.reload();
+}
+function entrarDashboard(){
+  var v=document.getElementById('inputSenha').value||'';
+  if(!v){ document.getElementById('erroSenha').innerText='Digite a senha'; return; }
+  var lembrar=document.getElementById('lembrarSenha');
+  var lembrarVal = lembrar && lembrar.checked ? '1' : '0';
+  document.getElementById('erroSenha').innerText='Conferindo...';
+  var cbNome='cbLoginDash_'+Date.now();
+  var s=document.createElement('script');
+  window[cbNome]=function(d){
+    try{ delete window[cbNome]; }catch(e){}
+    if(s.parentNode) s.parentNode.removeChild(s);
+    if(d && d.ok && d.token){
+      TOKEN_DASH=d.token;
+      if(lembrarVal==='1'){ localStorage.setItem('tokenDash', d.token); sessionStorage.removeItem('tokenDash'); }
+      else { sessionStorage.setItem('tokenDash', d.token); localStorage.removeItem('tokenDash'); }
+      document.getElementById('inputSenha').value='';
+      document.getElementById('erroSenha').innerText='';
+      carregarDados();
+      return;
+    }
+    var msg='Senha incorreta. Tente novamente.';
+    if(d && d.erro==='bloqueado') msg='Muitas tentativas erradas. Aguarde 15 minutos e tente de novo.';
+    if(d && d.erro==='admin_nao_configurado') msg='Senha do Admin ainda não configurada no Apps Script.';
+    document.getElementById('erroSenha').innerText=msg;
+  };
+  s.onerror=function(){ document.getElementById('erroSenha').innerText='Sem conexão com o servidor.'; };
+  s.src=API_URL+'?api=jsonp&callback='+cbNome+'&acao=loginDashboard&lembrar='+lembrarVal+'&senha='+encodeURIComponent(v)+'&_='+Date.now();
+  document.head.appendChild(s);
+}
 function carregarDados(){
+  if(!TOKEN_DASH){ mostrarTelaSenha(''); return; }
+  esconderTelaSenha();
   document.getElementById('tbody').innerHTML='<tr><td colspan="11" style="padding:20px">Carregando vendas...</td></tr>';
   var s=document.createElement('script');
-  s.src = API_URL + '?api=jsonp&callback=receberDados&_=' + Date.now();
+  s.src=API_URL+'?api=jsonp&callback=receberDados&origem=dashboard&token='+encodeURIComponent(TOKEN_DASH)+'&_='+Date.now();
   s.onerror=function(){ document.getElementById('tbody').innerHTML='<tr><td colspan="11" style="padding:20px;color:#dc2626">Erro ao carregar. Confira se a implantação está como Qualquer pessoa.</td></tr>'; };
   document.head.appendChild(s);
 }
-function receberDados(d){ payload=d; try{ init(); }catch(e){ console.log(e); } }
+function receberDados(d){
+  if(d && d.erro==='token_invalido'){
+    limparTokenDash();
+    document.getElementById('tbody').innerHTML='<tr><td colspan="11" style="padding:20px">Acesso bloqueado.</td></tr>';
+    mostrarTelaSenha('Sessão expirada. Digite a senha novamente.');
+    return;
+  }
+  payload=d; try{ init(); }catch(e){ console.log(e); }
+}
+function escHtmlDash(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function abrirVendedores(){
+  document.getElementById('modalVendedores').style.display='flex';
+  carregarVendedores();
+}
+function carregarVendedores(){
+  var div=document.getElementById('listaVendedores');
+  div.innerHTML='<div style="padding:16px">Carregando vendedores...</div>';
+  google.script.run.withSuccessHandler(renderVendedores).withFailureHandler(function(e){
+    div.innerHTML='<div style="padding:16px;color:#dc2626">Erro: '+escHtmlDash(e.message)+'</div>';
+  }).listarVendedores();
+}
+function renderVendedores(lista){
+  var div=document.getElementById('listaVendedores');
+  if(!lista || !lista.length){
+    div.innerHTML='<div style="padding:16px">Nenhum vendedor cadastrado ainda. Cadastre acima com nome e PIN de 6 dígitos.</div>';
+    return;
+  }
+  var html='<table><tr><th>Nome</th><th>Perfil</th><th>Status</th><th>Ações</th></tr>';
+  lista.forEach(function(v){
+    var nomeEsc=escHtmlDash(v.nome);
+    html+='<tr><td style="text-align:left"><b>'+nomeEsc+'</b></td>';
+    html+='<td>'+escHtmlDash(v.perfil)+'</td>';
+    html+='<td>'+(v.ativo ? '✅ Ativo' : '⛔ Inativo')+'</td>';
+    html+='<td style="white-space:nowrap">';
+    html+='<button class="btn btn-sec" data-nome="'+nomeEsc+'" onclick="redefinirPinDash(this.dataset.nome)" style="padding:6px 12px">Redefinir PIN</button> ';
+    html+='<button class="btn btn-sec" data-nome="'+nomeEsc+'" data-ativo="'+(v.ativo ? '1' : '0')+'" onclick="alternarAtivoDash(this.dataset.nome,this.dataset.ativo)" style="padding:6px 12px">'+(v.ativo ? 'Desativar' : 'Ativar')+'</button>';
+    html+='</td></tr>';
+  });
+  html+='</table>';
+  div.innerHTML=html;
+}
+function cadastrarVendedorDash(){
+  var nome=document.getElementById('novoVendNome').value.trim();
+  var pin=document.getElementById('novoVendPin').value.trim();
+  if(!nome){ alert('Informe o nome do vendedor'); return; }
+  if(!/^\d{6}$/.test(pin)){ alert('O PIN precisa ter exatamente 6 dígitos'); return; }
+  google.script.run.withSuccessHandler(function(){
+    document.getElementById('novoVendNome').value='';
+    document.getElementById('novoVendPin').value='';
+    showToast('✅ Vendedor cadastrado');
+    carregarVendedores();
+  }).withFailureHandler(function(e){ alert('Erro: '+e.message); }).cadastrarVendedor({nome:nome,pin:pin});
+}
+function redefinirPinDash(nome){
+  var pin=prompt('Novo PIN de 6 dígitos para '+nome+':');
+  if(pin===null) return;
+  pin=String(pin).trim();
+  if(!/^\d{6}$/.test(pin)){ alert('O PIN precisa ter exatamente 6 dígitos'); return; }
+  google.script.run.withSuccessHandler(function(){
+    showToast('✅ PIN redefinido');
+    carregarVendedores();
+  }).withFailureHandler(function(e){ alert('Erro: '+e.message); }).redefinirPinVendedor({nome:nome,pin:pin});
+}
+function alternarAtivoDash(nome,ativoAtual){
+  var novoAtivo = ativoAtual!=='1';
+  if(!confirm((novoAtivo ? 'Ativar ' : 'Desativar ')+nome+'?'+(novoAtivo ? '' : ' O acesso dele cai na hora.'))) return;
+  google.script.run.withSuccessHandler(function(){
+    showToast(novoAtivo ? '✅ Vendedor ativado' : '⛔ Vendedor desativado');
+    carregarVendedores();
+  }).withFailureHandler(function(e){ alert('Erro: '+e.message); }).definirAtivoVendedor({nome:nome,ativo:novoAtivo});
+}
+function alterarSenhaAdminDash(){
+  var atual=document.getElementById('senhaAtualAdmin').value||'';
+  var nova=document.getElementById('novaSenhaAdmin').value||'';
+  if(!atual){ alert('Digite a senha atual'); return; }
+  if(nova.length<8){ alert('A nova senha precisa ter pelo menos 8 caracteres'); return; }
+  if(!confirm('Trocar a senha do Admin? Você vai precisar entrar de novo com a nova senha.')) return;
+  google.script.run.withSuccessHandler(function(){
+    alert('✅ Senha do Admin alterada. Entre de novo com a nova senha.');
+    sairDashboard();
+  }).withFailureHandler(function(e){ alert('Erro: '+e.message); }).alterarSenhaAdmin(atual,nova);
+}
 if(typeof google === 'undefined'){
-  window.google = { script: { run: { withSuccessHandler:function(){ return this; }, withFailureHandler:function(){ return this; }, atualizarSituacao:function(){ alert('Para editar, abra o link do Apps Script.'); }, adicionarEstoque:function(){ alert('Para editar, abra o link do Apps Script.'); }, adicionarNovoProduto:function(){ alert('Para editar, abra o link do Apps Script.'); }, salvarCategoria:function(){ alert('Para editar, abra o link do Apps Script.'); }, atualizarProdutoIndividual:function(){ alert('Para editar, abra o link do Apps Script.'); } } } };
+  window.__cbAcao = 0;
+  window.chamarAcaoDashboard = function(acao, args, onOk, onErr){
+    var cbNome = 'cbAcao_' + (++window.__cbAcao) + '_' + Date.now();
+    var s = document.createElement('script');
+    var feito = false;
+    window[cbNome] = function(d){
+      feito = true;
+      try{ delete window[cbNome]; }catch(e){}
+      if(s.parentNode) s.parentNode.removeChild(s);
+      if(d && d.ok){ if(onOk) onOk(d.resultado); }
+      else if(onErr){ onErr(new Error((d && d.erro === 'token_invalido') ? 'Sessão expirada. Saia e entre de novo.' : ((d && d.erro) || 'Erro ao salvar'))); }
+    };
+    s.onerror = function(){
+      if(feito) return;
+      if(onErr) onErr(new Error('Sem conexão com o servidor'));
+    };
+    s.src = API_URL + '?api=jsonp&callback=' + cbNome
+      + '&origem=dashboard&acao=' + encodeURIComponent(acao)
+      + '&token=' + encodeURIComponent(TOKEN_DASH || '')
+      + '&args=' + encodeURIComponent(JSON.stringify(args || []))
+      + '&_=' + Date.now();
+    document.head.appendChild(s);
+  };
+  window.criarRunnerDash = function(){
+    var runner = { _ok:null, _err:null,
+      withSuccessHandler:function(fn){ this._ok = fn; return this; },
+      withFailureHandler:function(fn){ this._err = fn; return this; }
+    };
+    ['atualizarSituacao','adicionarEstoque','adicionarNovoProduto','salvarCategoria','atualizarProdutoIndividual','listarVendedores','cadastrarVendedor','redefinirPinVendedor','definirAtivoVendedor','alterarSenhaAdmin'].forEach(function(acao){
+      runner[acao] = function(){
+        var args = Array.prototype.slice.call(arguments);
+        window.chamarAcaoDashboard(acao, args, runner._ok, runner._err);
+      };
+    });
+    return runner;
+  };
+  window.google = { script: {} };
+  Object.defineProperty(window.google.script, 'run', { get:function(){ return window.criarRunnerDash(); } });
 }
 
 function fmt(v){ return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
@@ -201,7 +407,7 @@ function getCustoReal(p){
 }
 function init(){
   document.getElementById('linkPlanilha').href = payload.links.planilhaUrl;
-  document.getElementById('linkVend').href = API_URL + '?page=vendedor';
+  document.getElementById('linkVend').href = 'vendedor.html';
   document.getElementById('qtdVendas').innerText = payload.metricas.qtdMes;
   document.getElementById('totalMes').innerText = fmt(payload.metricas.totalMes);
   document.getElementById('comissao').innerText = fmt(payload.metricas.totalMes*0.25);
