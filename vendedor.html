@@ -36,6 +36,16 @@ td{padding:8px 6px;border-bottom:1px solid #e2e8f0;text-align:center;vertical-al
 #telaLoginVend select,#telaLoginVend input{margin-top:8px;font-size:16px;text-align:center}
 #telaLoginVend .btn{width:100%;margin-top:12px;padding:12px}
 #erroLoginVend{color:#dc2626;font-size:13px;margin-top:10px;min-height:18px}
+#modalComprovante{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:99998;display:none;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+#modalComprovante .box{background:#fff;border-radius:14px;padding:22px;max-width:440px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 10px 30px rgba(0,0,0,.3);box-sizing:border-box}
+#modalComprovante h2{margin:0 0 4px;font-size:20px;color:#0f172a;text-align:center}
+#modalComprovante .sub{text-align:center;color:#64748b;font-size:13px;margin-bottom:14px}
+#modalComprovante .info{font-size:13px;color:#334155;line-height:1.7;border-top:1px dashed #cbd5e1;border-bottom:1px dashed #cbd5e1;padding:10px 2px;margin-bottom:12px}
+#modalComprovante .totais{text-align:right;font-size:14px;color:#334155;line-height:1.8;margin-top:10px}
+#modalComprovante .total-final{font-size:19px;font-weight:800;color:#0f172a}
+#modalComprovante .acoes{display:flex;gap:8px;margin-top:16px}
+#modalComprovante .acoes .btn{flex:1;padding:12px 8px}
+
 </style>
 </head><body><div id="telaLoginVend"><div class="box"><h2>🔒 Portal do Vendedor</h2><p>Entre com seu nome e PIN</p><select id="loginUsuario" onchange="atualizarCampoLogin()"><option value="">Carregando...</option></select><input id="loginSenha" type="password" placeholder="PIN de 6 dígitos" autocomplete="off" onkeydown="if(event.key==='Enter')entrarPortal()"><label style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:12px;font-size:13px;color:#475569;text-transform:none;letter-spacing:0;font-weight:400;cursor:pointer"><input id="lembrarLogin" type="checkbox" style="width:auto"> Lembrar neste aparelho</label><button class="btn" onclick="entrarPortal()">Entrar</button><button id="btnRecarregarLogin" class="btn btn-sec" style="display:none" onclick="carregarListaLogin()">Tentar carregar de novo</button><div id="erroLoginVend"></div></div></div>
 
@@ -76,6 +86,7 @@ td{padding:8px 6px;border-bottom:1px solid #e2e8f0;text-align:center;vertical-al
 <div id="msg" style="text-align:center;margin-top:10px;font-size:12px;color:#64748b"></div>
 </div>
 </div>
+<div id="modalComprovante"><div class="box"><h2>🧾 Comprovante de Venda</h2><div class="sub">✅ Venda registrada com sucesso</div><div id="conteudoComprovante"></div><div class="acoes"><button class="btn" onclick="enviarComprovanteWhats()">💬 Enviar no WhatsApp</button><button class="btn btn-sec" onclick="fecharComprovante()">Nova venda</button></div></div></div>
 <div id="toast"></div>
 <script>
 var payload = null;
@@ -365,6 +376,74 @@ function limparCarrinho(){ carrinho=[]; renderCarrinho(); }
 function showToast(msg){
   var t=document.getElementById('toast'); t.innerText=msg; t.style.display='block'; setTimeout(function(){ t.style.display='none'; },2000);
 }
+
+var ULTIMA_VENDA=null;
+function escHtmlComp(s){
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function dataHoraComp(d){
+  function p(n){ return (n<10?'0':'')+n; }
+  return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function totaisComp(obj){
+  var subtotal=(obj.itens||[]).reduce(function(a,i){ return a+(Number(i.qtd)||0)*(Number(i.valor)||0); },0);
+  var desconto=Number(obj.desconto)||0;
+  var total=subtotal-desconto;
+  if(total<0) total=0;
+  return {subtotal:subtotal, desconto:desconto, total:total};
+}
+function mostrarComprovante(obj){
+  ULTIMA_VENDA={obj:obj, data:new Date()};
+  var tot=totaisComp(obj);
+  var situacao=String(obj.forma||'').toLowerCase()==='fiado' ? 'Fiado' : 'Pago';
+  var html='<div class="info">';
+  html+='<div><b>Data:</b> '+dataHoraComp(ULTIMA_VENDA.data)+'</div>';
+  html+='<div><b>Cliente:</b> '+escHtmlComp(obj.cliente)+'</div>';
+  html+='<div><b>Vendedor:</b> '+escHtmlComp(obj.vendedor)+'</div>';
+  html+='<div><b>Forma:</b> '+escHtmlComp(obj.forma)+' &nbsp; <b>Situação:</b> '+situacao+'</div>';
+  html+='</div>';
+  html+='<table class="zebra"><thead><tr><th style="text-align:left">Produto</th><th>Qtd</th><th>Valor</th><th>Subtotal</th></tr></thead><tbody>';
+  (obj.itens||[]).forEach(function(i){
+    html+='<tr><td style="text-align:left">'+escHtmlComp(i.nome)+(i.categoria?'<br><span style="color:#64748b;font-size:11px">'+escHtmlComp(i.categoria)+'</span>':'')+'</td><td>'+i.qtd+'</td><td>'+fmt(i.valor)+'</td><td style="font-weight:700">'+fmt((Number(i.qtd)||0)*(Number(i.valor)||0))+'</td></tr>';
+  });
+  html+='</tbody></table>';
+  html+='<div class="totais"><div>Subtotal: '+fmt(tot.subtotal)+'</div>';
+  if(tot.desconto>0) html+='<div>Desconto: -'+fmt(tot.desconto)+'</div>';
+  html+='<div class="total-final">Total: '+fmt(tot.total)+'</div></div>';
+  document.getElementById('conteudoComprovante').innerHTML=html;
+  document.getElementById('modalComprovante').style.display='flex';
+}
+function fecharComprovante(){
+  document.getElementById('modalComprovante').style.display='none';
+}
+function textoComprovante(){
+  if(!ULTIMA_VENDA) return '';
+  var obj=ULTIMA_VENDA.obj;
+  var tot=totaisComp(obj);
+  var situacao=String(obj.forma||'').toLowerCase()==='fiado' ? 'Fiado' : 'Pago';
+  var linhas=[];
+  linhas.push('*🧾 Comprovante de Venda*');
+  linhas.push('Data: '+dataHoraComp(ULTIMA_VENDA.data));
+  linhas.push('Cliente: '+obj.cliente);
+  linhas.push('Vendedor: '+obj.vendedor);
+  linhas.push('----------------');
+  (obj.itens||[]).forEach(function(i){
+    linhas.push(i.qtd+'x '+i.nome+(i.categoria?' ('+i.categoria+')':'')+' - '+fmt((Number(i.qtd)||0)*(Number(i.valor)||0)));
+  });
+  linhas.push('----------------');
+  linhas.push('Subtotal: '+fmt(tot.subtotal));
+  if(tot.desconto>0) linhas.push('Desconto: -'+fmt(tot.desconto));
+  linhas.push('*Total: '+fmt(tot.total)+'*');
+  linhas.push('Forma: '+obj.forma);
+  linhas.push('Situação: '+situacao);
+  return linhas.join('\n');
+}
+function enviarComprovanteWhats(){
+  var texto=textoComprovante();
+  if(!texto) return;
+  window.open('https://wa.me/?text='+encodeURIComponent(texto),'_blank');
+}
+
 function finalizarVenda(){
   var cliente=document.getElementById('cliente').value.trim();
   var vendedor=document.getElementById('vendedor').value;
@@ -378,6 +457,7 @@ function finalizarVenda(){
   if(btn){ btn.disabled=true; btn.innerText='Salvando...'; }
   function vendaOk(){
     showToast('✅ Venda registrada!');
+    mostrarComprovante(obj);
     carrinho=[]; document.getElementById('cliente').value=''; document.getElementById('desconto').value='0,00';
     renderCarrinho(); renderProdutos();
     if(btn){ btn.disabled=false; btn.innerText='✅ Finalizar Venda'; }
