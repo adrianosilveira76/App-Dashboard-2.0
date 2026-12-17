@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Portal do Vendedor</title><meta name="theme-color" content="#1f2937">
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Portal do Vendedor</title><link rel="manifest" href="manifest-vendedor.json"><meta name="theme-color" content="#1f2937">
 <style>
 body{font-family:Inter,Arial,sans-serif;margin:0;background:#f1f5f9;color:#1e293b}
 .header{background:#1f2937;color:#fff;text-align:center;padding:14px;font-weight:600;font-size:18px;letter-spacing:.3px}
@@ -37,7 +37,7 @@ td{padding:8px 6px;border-bottom:1px solid #e2e8f0;text-align:center;vertical-al
 #telaLoginVend .btn{width:100%;margin-top:12px;padding:12px}
 #erroLoginVend{color:#dc2626;font-size:13px;margin-top:10px;min-height:18px}
 </style>
-</head><body><div id="telaLoginVend"><div class="box"><h2>🔒 Portal do Vendedor</h2><p>Entre com seu nome e PIN</p><select id="loginUsuario" onchange="atualizarCampoLogin()"><option value="">Carregando...</option></select><input id="loginSenha" type="password" placeholder="PIN de 6 dígitos" autocomplete="off" onkeydown="if(event.key==='Enter')entrarPortal()"><label style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:12px;font-size:13px;color:#475569;text-transform:none;letter-spacing:0;font-weight:400;cursor:pointer"><input id="lembrarLogin" type="checkbox" style="width:auto"> Lembrar neste aparelho</label><button class="btn" onclick="entrarPortal()">Entrar</button><div id="erroLoginVend"></div></div></div>
+</head><body><div id="telaLoginVend"><div class="box"><h2>🔒 Portal do Vendedor</h2><p>Entre com seu nome e PIN</p><select id="loginUsuario" onchange="atualizarCampoLogin()"><option value="">Carregando...</option></select><input id="loginSenha" type="password" placeholder="PIN de 6 dígitos" autocomplete="off" onkeydown="if(event.key==='Enter')entrarPortal()"><label style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:12px;font-size:13px;color:#475569;text-transform:none;letter-spacing:0;font-weight:400;cursor:pointer"><input id="lembrarLogin" type="checkbox" style="width:auto"> Lembrar neste aparelho</label><button class="btn" onclick="entrarPortal()">Entrar</button><button id="btnRecarregarLogin" class="btn btn-sec" style="display:none" onclick="carregarListaLogin()">Tentar carregar de novo</button><div id="erroLoginVend"></div></div></div>
 
 <div class="wrap">
 <div class="header">PORTAL DO VENDEDOR</div><div style="display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:13px"><span>Usuário: <b id="usuarioLogado">-</b></span><button id="btnSairPortal" class="btn btn-sec btn-sm" style="display:none" onclick="sairPortal()">Sair</button></div>
@@ -78,23 +78,41 @@ td{padding:8px 6px;border-bottom:1px solid #e2e8f0;text-align:center;vertical-al
 </div>
 <div id="toast"></div>
 <script>
-var payload = JSON.parse('<?!= dadosJson ?>');
-var API_URL = (payload && payload.links && payload.links.execUrl) || '';
+var payload = null;
+var API_URL = 'https://script.google.com/macros/s/AKfycby-54KreV9IFr-imUZd5KR89ZxotG9m4rHQrgCvyofpbanKN9BrtbLQB3c_jBUinmhS/exec';
+localStorage.setItem('API_URL', API_URL);
 var TOKEN_PORTAL = localStorage.getItem('tokenPortal') || sessionStorage.getItem('tokenPortal') || '';
 var USUARIO_PORTAL = null;
 try{ USUARIO_PORTAL = JSON.parse(localStorage.getItem('usuarioPortal') || sessionStorage.getItem('usuarioPortal') || 'null'); }catch(e){ USUARIO_PORTAL = null; }
 window.__cbPortal = 0;
-function chamarApiPortal(params, onOk, onErr){
+function chamarApiPortal(params, onOk, onErr, timeoutMs){
   var cbNome = 'cbPortal_' + (++window.__cbPortal) + '_' + Date.now();
   var s = document.createElement('script');
-  window[cbNome] = function(d){
+  var terminado = false;
+  var timer = null;
+  function limpar(){
+    if(timer) clearTimeout(timer);
     try{ delete window[cbNome]; }catch(e){}
     if(s.parentNode) s.parentNode.removeChild(s);
+  }
+  if(timeoutMs){
+    timer = setTimeout(function(){
+      if(terminado) return;
+      terminado = true;
+      limpar();
+      if(onErr) onErr(new Error('O servidor não respondeu.'));
+    }, timeoutMs);
+  }
+  window[cbNome] = function(d){
+    if(terminado) return;
+    terminado = true;
+    limpar();
     if(onOk) onOk(d);
   };
   s.onerror = function(){
-    try{ delete window[cbNome]; }catch(e){}
-    if(s.parentNode) s.parentNode.removeChild(s);
+    if(terminado) return;
+    terminado = true;
+    limpar();
     if(onErr) onErr(new Error('Sem conexão com o servidor'));
   };
   var qs = [];
@@ -139,8 +157,12 @@ function atualizarCampoLogin(){
   campo.value='';
 }
 function carregarListaLogin(){
+  var sel=document.getElementById('loginUsuario');
+  var btnRetry=document.getElementById('btnRecarregarLogin');
+  if(btnRetry) btnRetry.style.display='none';
+  document.getElementById('erroLoginVend').innerText='';
+  sel.innerHTML='<option value="">Carregando...</option>';
   chamarApiPortal({acao:'listaLogin'}, function(d){
-    var sel=document.getElementById('loginUsuario');
     sel.innerHTML='';
     var optAdmin=document.createElement('option');
     optAdmin.value='Admin'; optAdmin.textContent='Admin';
@@ -152,9 +174,19 @@ function carregarListaLogin(){
     });
     if(USUARIO_PORTAL && USUARIO_PORTAL.nome) sel.value=USUARIO_PORTAL.nome;
     atualizarCampoLogin();
-  }, function(){
-    document.getElementById('erroLoginVend').innerText='Sem conexão com o servidor.';
-  });
+    if(d && d.erro){
+      document.getElementById('erroLoginVend').innerText='Não consegui carregar os vendedores: '+d.erro;
+      if(btnRetry) btnRetry.style.display='block';
+    }
+  }, function(e){
+    sel.innerHTML='';
+    var optAdmin=document.createElement('option');
+    optAdmin.value='Admin'; optAdmin.textContent='Admin';
+    sel.appendChild(optAdmin);
+    atualizarCampoLogin();
+    document.getElementById('erroLoginVend').innerText='Não consegui carregar os vendedores. Confira a conexão e tente de novo, ou entre como Admin.';
+    if(btnRetry) btnRetry.style.display='block';
+  }, 15000);
 }
 function entrarPortal(){
   var nome=document.getElementById('loginUsuario').value;
@@ -367,5 +399,7 @@ function finalizarVenda(){
   }, vendaErro);
 }
 iniciarPortal();
+</script><script>
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw-vendedor.js').catch(function(){}); }
 </script>
 </body></html>
