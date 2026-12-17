@@ -431,7 +431,7 @@ function renderTabela(dados){
     var corGrupo = (grupoIdx % 2 === 0) ? '#f8fafc' : '#ffffff'; 
     var subs=[]; var bruto=0; 
     g.forEach(function(l){ var q=Number(l['Quantidade'])||1; var s=q*(Number(l['Valor'])||0); subs.push(s); bruto+=s; });
-    var desc=g[0]['Desconto']||0; 
+    var desc=0; g.forEach(function(l){ if(l['Desconto']) desc=Number(l['Desconto'])||0; });
     var liquido=bruto-desc; 
     var ids=g.map(function(x){return x._linha;}).join(',');
     g.forEach(function(l,i){
