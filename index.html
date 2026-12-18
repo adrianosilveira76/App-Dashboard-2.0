@@ -57,7 +57,7 @@ input:focus,select:focus{outline:none;border-color:#334155!important}
 <div class="header">DASHBOARD DE VENDAS</div>
 <div class="btns">
 <a id="linkPlanilha" target="_blank" class="btn btn-sec">📝 Planilha</a>
-<button class="btn" onclick="abrirMensal()">📊 Relatório Mensal</button>
+<button class="btn" onclick="abrirMensal()">📊 Relatório Mensal</button> <button class="btn" onclick="abrirLucro()">💹 Lucro</button>
 <button class="btn" style="background:#64748b;color:#fff" onclick="abrirGrafico()">📈 Gráfico</button>
 <button class="btn" onclick="abrirFiados()">💰 Fiados</button>
 <button class="btn" onclick="abrirEstoque()">📦 Estoque</button>
@@ -138,7 +138,7 @@ input:focus,select:focus{outline:none;border-color:#334155!important}
 
 <div id="modalMensal" class="modal"><div class="box" style="min-width:720px;max-width:95vw"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Relatório Mensal - 25% por Vendedor(a)</h3><button class="btn" onclick="this.closest('.modal').style.display='none'">X</button></div><div id="mensal" style="margin-top:12px"></div></div></div>
 
-<div id="modalPrecos" class="modal"><div class="box" style="min-width:820px;max-width:96vw">
+<div id="modalLucro" class="modal"><div class="box" style="min-width:860px;max-width:96vw"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">💹 Relatório de Lucro</h3><button class="btn" onclick="document.getElementById('modalLucro').style.display='none'">X</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><select id="filtroLucroMes" onchange="renderLucro()" style="padding:10px;border-radius:20px;border:1px solid #ddd;min-width:170px"><option value="">Todos os meses</option></select><select id="filtroLucroSituacao" onchange="renderLucro()" style="padding:10px;border-radius:20px;border:1px solid #ddd;min-width:170px"><option value="">Situação: Todas</option><option value="Pago">✅ Pago</option><option value="Fiado">💰 Fiado</option></select></div><div id="relatorioLucro" class="zebra" style="margin-top:12px;overflow-x:auto"></div><div style="margin-top:10px;font-size:11px;color:#666;background:#fafafa;padding:8px;border-radius:8px">Custo usado: o custo atual da categoria, e nos Óleos Essenciais o custo individual de cada óleo. O desconto da venda já é abatido. A comissão de 25% aparece separada, para você ver o lucro antes e depois dela.</div></div></div> <div id="modalPrecos" class="modal"><div class="box" style="min-width:820px;max-width:96vw">
 <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">💲 Preços e Custos por Categoria</h3><button class="btn" onclick="document.getElementById('modalPrecos').style.display='none'">X</button></div>
 <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin:12px 0;font-size:12px">
 💡 <b>Regra:</b> Valor fica na categoria, exceto <b>Óleo Essencial</b> que é por produto individual.<br>
@@ -652,6 +652,168 @@ function abrirMensal(){
   document.getElementById('mensal').innerHTML=html;
   document.getElementById('modalMensal').style.display='flex';
 }
+
+function normalizarLucro(s){
+  return String(s||'').toLowerCase().trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+}
+function mesDaDataLucro(ds){
+  var s=String(ds||'');
+  var m=s.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+  if(m) return m[3]+'-'+m[2];
+  m=s.match(/(\d{4})-(\d{2})-(\d{2})/);
+  if(m) return m[1]+'-'+m[2];
+  return '';
+}
+function rotuloMesLucro(mes){
+  var nomes=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  var p=String(mes||'').split('-');
+  if(p.length!==2) return mes;
+  return nomes[Number(p[1])-1]+'/'+p[0];
+}
+function custoDaVendaLucro(l){
+  var nome=normalizarLucro(l['Produto']);
+  var valor=Number(l['Valor'])||0;
+  var candidatos=(payload.produtos||[]).filter(function(p){ return normalizarLucro(p.nome)===nome; });
+  if(candidatos.length===0) return {categoria:'Sem cadastro', custo:0, problema:'produto não encontrado no cadastro'};
+  var escolhido=null;
+  if(candidatos.length===1){
+    escolhido=candidatos[0];
+  } else {
+    var peloPreco=candidatos.filter(function(p){ return Math.abs(getPrecoReal(p)-valor)<0.01; });
+    var lista=peloPreco.length ? peloPreco : candidatos;
+    var chaves={};
+    lista.forEach(function(p){ chaves[p.categoria+'|'+getCustoReal(p)]=true; });
+    if(Object.keys(chaves).length===1) escolhido=lista[0];
+  }
+  if(!escolhido) return {categoria:'Conferir (nome repetido)', custo:0, problema:'nome repetido em categorias diferentes'};
+  var custo=getCustoReal(escolhido);
+  return {categoria:escolhido.categoria||'Sem categoria', custo:custo, problema:custo>0?'':'custo não cadastrado'};
+}
+function abrirLucro(){
+  var sel=document.getElementById('filtroLucroMes');
+  var meses={};
+  (payload.dados||[]).forEach(function(l){
+    var mes=mesDaDataLucro(l['Carimbo de data/hora']);
+    if(mes) meses[mes]=true;
+  });
+  var lista=Object.keys(meses).sort().reverse();
+  var atual=sel.value;
+  sel.innerHTML='<option value="">Todos os meses</option>';
+  lista.forEach(function(mes){
+    var o=document.createElement('option'); o.value=mes; o.textContent=rotuloMesLucro(mes); sel.appendChild(o);
+  });
+  if(!sel.dataset.inicializado){
+    var hoje=new Date();
+    var mesAtual=hoje.getFullYear()+'-'+(hoje.getMonth()+1<10?'0':'')+(hoje.getMonth()+1);
+    sel.value=meses[mesAtual] ? mesAtual : '';
+    sel.dataset.inicializado='1';
+  } else if(atual && meses[atual]){
+    sel.value=atual;
+  }
+  renderLucro();
+  document.getElementById('modalLucro').style.display='flex';
+}
+function renderLucro(){
+  var mes=document.getElementById('filtroLucroMes').value||'';
+  var situacao=document.getElementById('filtroLucroSituacao').value||'';
+  var grupos={}; var ordem=[];
+  (payload.dados||[]).forEach(function(l){
+    var k=l['Carimbo de data/hora']+'|'+l['Cliente'];
+    if(!grupos[k]){
+      grupos[k]={data:l['Carimbo de data/hora'],cliente:l['Cliente'],vendedor:'',fiado:false,desc:0,itens:[]};
+      ordem.push(k);
+    }
+    var g=grupos[k];
+    if(l['Vendedor(a)']) g.vendedor=l['Vendedor(a)'];
+    if(isFiadoRegistro(l)) g.fiado=true;
+    if(l['Desconto']) g.desc=Number(l['Desconto'])||0;
+    g.itens.push(l);
+  });
+  var tot={vendas:0,qtd:0,bruto:0,desc:0,liquido:0,custo:0};
+  var porCategoria={};
+  var porVendedor={};
+  var semCusto={};
+  ordem.forEach(function(k){
+    var g=grupos[k];
+    if(mes && mesDaDataLucro(g.data)!==mes) return;
+    if(situacao==='Fiado' && !g.fiado) return;
+    if(situacao==='Pago' && g.fiado) return;
+    var brutoGrupo=g.itens.reduce(function(a,l){ return a+(Number(l['Quantidade'])||1)*(Number(l['Valor'])||0); },0);
+    var liquidoGrupo=brutoGrupo-g.desc;
+    var custoGrupo=0;
+    var vend=g.vendedor||'(sem vendedor)';
+    if(!porVendedor[vend]) porVendedor[vend]={vendas:0,liquido:0,custo:0};
+    porVendedor[vend].vendas+=1;
+    porVendedor[vend].liquido+=liquidoGrupo;
+    tot.vendas+=1;
+    tot.bruto+=brutoGrupo;
+    tot.desc+=g.desc;
+    tot.liquido+=liquidoGrupo;
+    g.itens.forEach(function(l){
+      var q=Number(l['Quantidade'])||1;
+      var brutoItem=q*(Number(l['Valor'])||0);
+      var descItem=brutoGrupo>0 ? g.desc*(brutoItem/brutoGrupo) : 0;
+      var info=custoDaVendaLucro(l);
+      var custoItem=q*info.custo;
+      custoGrupo+=custoItem;
+      tot.qtd+=q;
+      if(!porCategoria[info.categoria]) porCategoria[info.categoria]={qtd:0,liquido:0,custo:0};
+      porCategoria[info.categoria].qtd+=q;
+      porCategoria[info.categoria].liquido+=brutoItem-descItem;
+      porCategoria[info.categoria].custo+=custoItem;
+      if(info.problema){
+        var chave=l['Produto']+'|'+info.problema;
+        if(!semCusto[chave]) semCusto[chave]={produto:l['Produto'],problema:info.problema,qtd:0};
+        semCusto[chave].qtd+=q;
+      }
+    });
+    tot.custo+=custoGrupo;
+    porVendedor[vend].custo+=custoGrupo;
+  });
+  var lucro=tot.liquido-tot.custo;
+  var margem=tot.liquido ? (lucro/tot.liquido*100) : 0;
+  var comissao=tot.liquido*0.25;
+  function cartao(titulo,valor,sub){
+    return '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;text-align:center"><div style="font-size:12px;color:#64748b">'+titulo+'</div><div style="font-size:19px;font-weight:800;color:#0f172a">'+valor+'</div>'+(sub?'<div style="font-size:11px;color:#64748b">'+sub+'</div>':'')+'</div>';
+  }
+  var html='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">';
+  html+=cartao('Vendas líquidas',fmt(tot.liquido),tot.vendas+' vendas, '+tot.qtd+' itens');
+  html+=cartao('Descontos',fmt(tot.desc),'já abatidos das vendas');
+  html+=cartao('Custo dos produtos',fmt(tot.custo),'');
+  html+=cartao('Lucro bruto',fmt(lucro),'margem de '+margem.toFixed(1).replace('.',',')+'%');
+  html+=cartao('Comissão 25%',fmt(comissao),'sobre as vendas líquidas');
+  html+=cartao('Lucro após comissão',fmt(lucro-comissao),'');
+  html+='</div>';
+  var listaSemCusto=Object.values(semCusto);
+  if(listaSemCusto.length){
+    html+='<div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:12px;color:#92400e"><b>Atenção:</b> estes itens entraram com custo zero, então o lucro acima pode estar maior que o real. Cadastre o custo em Preços / Custos.<br>';
+    html+=listaSemCusto.map(function(s){ return '• '+escHtmlDash(s.produto)+' ('+s.qtd+' un): '+escHtmlDash(s.problema); }).join('<br>');
+    html+='</div>';
+  }
+  html+='<h4 style="margin:16px 0 8px">Lucro por Categoria</h4>';
+  html+='<table><tr><th style="text-align:left">Categoria</th><th>Qtd</th><th>Venda líquida</th><th>Custo</th><th>Lucro</th><th>Margem</th></tr>';
+  var cats=Object.keys(porCategoria).sort(function(a,b){ return (porCategoria[b].liquido-porCategoria[b].custo)-(porCategoria[a].liquido-porCategoria[a].custo); });
+  if(cats.length===0) html+='<tr><td colspan="6" style="padding:16px;color:#999">Nenhuma venda neste filtro</td></tr>';
+  cats.forEach(function(cat){
+    var c=porCategoria[cat];
+    var l=c.liquido-c.custo;
+    var m=c.liquido ? (l/c.liquido*100) : 0;
+    html+='<tr><td style="text-align:left"><b>'+escHtmlDash(cat)+'</b></td><td>'+c.qtd+'</td><td>'+fmt(c.liquido)+'</td><td>'+fmt(c.custo)+'</td><td style="font-weight:bold;color:'+(l>=0?'#334155':'#991b1b')+'">'+fmt(l)+'</td><td>'+m.toFixed(0)+'%</td></tr>';
+  });
+  html+='</table>';
+  html+='<h4 style="margin:16px 0 8px">Lucro por Vendedor(a)</h4>';
+  html+='<table><tr><th style="text-align:left">Vendedor(a)</th><th>Vendas</th><th>Venda líquida</th><th>Custo</th><th>Lucro bruto</th><th>Comissão 25%</th><th>Lucro após comissão</th></tr>';
+  var vends=Object.keys(porVendedor).sort(function(a,b){ return (porVendedor[b].liquido-porVendedor[b].custo)-(porVendedor[a].liquido-porVendedor[a].custo); });
+  if(vends.length===0) html+='<tr><td colspan="7" style="padding:16px;color:#999">Nenhuma venda neste filtro</td></tr>';
+  vends.forEach(function(v){
+    var d=porVendedor[v];
+    var l=d.liquido-d.custo;
+    html+='<tr><td style="text-align:left"><b>'+escHtmlDash(v)+'</b></td><td>'+d.vendas+'</td><td>'+fmt(d.liquido)+'</td><td>'+fmt(d.custo)+'</td><td style="font-weight:bold">'+fmt(l)+'</td><td>'+fmt(d.liquido*0.25)+'</td><td style="font-weight:bold;color:'+(l-d.liquido*0.25>=0?'#334155':'#991b1b')+'">'+fmt(l-d.liquido*0.25)+'</td></tr>';
+  });
+  html+='</table>';
+  document.getElementById('relatorioLucro').innerHTML=html;
+}
+
 function abrirGrafico(){ 
   document.getElementById('modalGraf').style.display='flex'; 
   var vendasAgrupadas = {};
