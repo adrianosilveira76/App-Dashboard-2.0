@@ -45,12 +45,20 @@ td{padding:8px 6px;border-bottom:1px solid #e2e8f0;text-align:center;vertical-al
 #modalComprovante .total-final{font-size:19px;font-weight:800;color:#0f172a}
 #modalComprovante .acoes{display:flex;gap:8px;margin-top:16px}
 #modalComprovante .acoes .btn{flex:1;padding:12px 8px}
+#modalPreco{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:99998;display:none;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}
+#modalPreco .box{background:#fff;border-radius:14px;padding:22px;max-width:560px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 10px 30px rgba(0,0,0,.3);box-sizing:border-box}
+#modalPreco h2{margin:0 0 4px;font-size:20px;color:#0f172a;text-align:center}
+#modalPreco .sub{text-align:center;color:#64748b;font-size:13px;margin-bottom:14px}
+#modalPreco .preco-consulta{font-size:15px;font-weight:800;color:#0f172a;white-space:nowrap}
+#modalPreco .acoes{display:flex;gap:8px;margin-top:16px}
+#modalPreco .acoes .btn{flex:1;padding:12px 8px}
+
 
 </style>
 </head><body><div id="telaLoginVend"><div class="box"><h2>🔒 Portal do Vendedor</h2><p>Entre com seu nome e PIN</p><select id="loginUsuario" onchange="atualizarCampoLogin()"><option value="">Carregando...</option></select><input id="loginSenha" type="password" placeholder="PIN de 6 dígitos" autocomplete="off" onkeydown="if(event.key==='Enter')entrarPortal()"><label style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:12px;font-size:13px;color:#475569;text-transform:none;letter-spacing:0;font-weight:400;cursor:pointer"><input id="lembrarLogin" type="checkbox" style="width:auto"> Lembrar neste aparelho</label><button class="btn" onclick="entrarPortal()">Entrar</button><button id="btnRecarregarLogin" class="btn btn-sec" style="display:none" onclick="carregarListaLogin()">Tentar carregar de novo</button><div id="erroLoginVend"></div></div></div>
 
 <div class="wrap">
-<div class="header">PORTAL DO VENDEDOR</div><div style="display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:13px"><span>Usuário: <b id="usuarioLogado">-</b></span><button id="btnSairPortal" class="btn btn-sec btn-sm" style="display:none" onclick="sairPortal()">Sair</button></div>
+<div class="header">PORTAL DO VENDEDOR</div><div style="display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:13px"><span>Usuário: <b id="usuarioLogado">-</b></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sec btn-sm" onclick="abrirConsultaPreco()">🔎 Consultar preço</button><button id="btnSairPortal" class="btn btn-sec btn-sm" style="display:none" onclick="sairPortal()">Sair</button></span></div>
 <div class="section" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
 <div><label>Cliente</label><input id="cliente" placeholder="Nome do cliente"></div>
 <div><label>Vendedor(a)</label><select id="vendedor"><option value="">Selecione o vendedor</option></select></div>
@@ -86,6 +94,7 @@ td{padding:8px 6px;border-bottom:1px solid #e2e8f0;text-align:center;vertical-al
 <div id="msg" style="text-align:center;margin-top:10px;font-size:12px;color:#64748b"></div>
 </div>
 </div>
+<div id="modalPreco"><div class="box"><h2>🔎 Consultar preço</h2><div class="sub">Busque pelo nome, código ou categoria</div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="buscaPreco" placeholder="🔍 Nome, código ou categoria..." oninput="renderConsultaPreco()" style="flex:1;min-width:200px"><select id="filtroCatPreco" onchange="renderConsultaPreco()" style="max-width:220px"><option value="">Todas categorias</option></select></div><div id="infoConsultaPreco" style="padding:8px 10px;background:#f8fafc;font-size:12px;border-radius:8px;margin-top:8px;color:#64748b"></div><div style="margin-top:12px;max-height:48vh;overflow:auto;border:1px solid #e2e8f0;border-radius:10px" class="zebra"><table style="min-width:460px"><thead><tr><th style="text-align:left">Produto</th><th>Categoria</th><th>Preço</th><th>Estoque</th></tr></thead><tbody id="tbodyConsultaPreco"></tbody></table></div><div class="acoes"><button class="btn btn-sec" onclick="fecharConsultaPreco()">Fechar</button></div></div></div>
 <div id="modalComprovante"><div class="box"><h2>🧾 Comprovante de Venda</h2><div class="sub">✅ Venda registrada com sucesso</div><div id="conteudoComprovante"></div><div class="acoes"><button class="btn" onclick="enviarComprovanteWhats()">💬 Enviar no WhatsApp</button><button class="btn btn-sec" onclick="fecharComprovante()">Nova venda</button></div></div></div>
 <div id="toast"></div>
 <script>
@@ -416,6 +425,52 @@ function mostrarComprovante(obj){
 function fecharComprovante(){
   document.getElementById('modalComprovante').style.display='none';
 }
+
+function normalizarConsulta(s){
+  return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+}
+function abrirConsultaPreco(){
+  if(!payload || !payload.produtos){ showToast('Aguarde carregar os produtos'); return; }
+  var sel=document.getElementById('filtroCatPreco');
+  var catAtual=sel.value||'';
+  sel.innerHTML=document.getElementById('filtroCat').innerHTML;
+  sel.value=catAtual;
+  document.getElementById('modalPreco').style.display='flex';
+  renderConsultaPreco();
+  setTimeout(function(){ document.getElementById('buscaPreco').focus(); },50);
+}
+function fecharConsultaPreco(){
+  document.getElementById('modalPreco').style.display='none';
+}
+function renderConsultaPreco(){
+  var busca=normalizarConsulta(document.getElementById('buscaPreco').value).trim();
+  var cat=document.getElementById('filtroCatPreco').value||'';
+  var tbody=document.getElementById('tbodyConsultaPreco');
+  var info=document.getElementById('infoConsultaPreco');
+  if(!busca && !cat){
+    info.innerHTML='Digite o nome do produto ou escolha uma categoria';
+    tbody.innerHTML='<tr><td colspan="4" style="padding:16px;color:#94a3b8">Nenhuma consulta ainda</td></tr>';
+    return;
+  }
+  var lista=(payload.produtos||[]).filter(function(p){
+    if(cat && p.categoria!==cat) return false;
+    if(busca && normalizarConsulta(p.nome).indexOf(busca)==-1 && normalizarConsulta(p.codigo).indexOf(busca)==-1 && normalizarConsulta(p.categoria).indexOf(busca)==-1) return false;
+    return true;
+  }).sort(function(a,b){ return String(a.nome).localeCompare(String(b.nome)); });
+  info.innerHTML=lista.length===1 ? '1 produto encontrado' : lista.length+' produtos encontrados';
+  if(lista.length===0){
+    tbody.innerHTML='<tr><td colspan="4" style="padding:16px;color:#94a3b8">Nenhum produto encontrado</td></tr>';
+    return;
+  }
+  var html='';
+  lista.slice(0,100).forEach(function(p){
+    var est=getEstoque(p.codigo);
+    var badge=est<=0 ? '<span class="badge" style="background:#fee2e2;color:#991b1b">Sem estoque</span>' : (est<=3 ? '<span class="badge" style="background:#fef3c7;color:#92400e">Baixo: '+est+'</span>' : '<span class="badge">'+est+'</span>');
+    html+='<tr><td style="text-align:left"><b>'+escHtmlComp(p.codigo)+'</b> - '+escHtmlComp(p.nome)+'</td><td>'+escHtmlComp(p.categoria)+'</td><td class="preco-consulta">'+fmt(getPrecoReal(p))+'</td><td>'+badge+'</td></tr>';
+  });
+  tbody.innerHTML=html;
+}
+
 function textoComprovante(){
   if(!ULTIMA_VENDA) return '';
   var obj=ULTIMA_VENDA.obj;
