@@ -57,13 +57,12 @@ input:focus,select:focus{outline:none;border-color:#334155!important}
 <div class="header">DASHBOARD DE VENDAS</div>
 <div class="btns">
 <a id="linkPlanilha" target="_blank" class="btn btn-sec">📝 Planilha</a>
-<button class="btn" onclick="abrirMensal()">📊 Relatório Mensal</button> <button class="btn" onclick="abrirLucro()">💹 Lucro</button>
-<button class="btn" style="background:#64748b;color:#fff" onclick="abrirGrafico()">📈 Gráfico</button>
+<button class="btn" onclick="abrirMensal()">📊 Relatório Mensal</button>
 <button class="btn" onclick="abrirFiados()">💰 Fiados</button>
 <button class="btn" onclick="abrirEstoque()">📦 Estoque</button>
 <button class="btn" onclick="abrirPrecos()">💲 Preços / Custos</button>
-<a id="linkVend" class="btn btn-sec" target="_blank">🔗 Link Vendedor(a)</a>
 <button class="btn" onclick="abrirVendedores()">👥 Vendedores</button>
+<a id="linkVend" class="btn btn-sec" target="_blank">🔗 Link Vendedor(a)</a>
 <button class="btn btn-sec" onclick="sairDashboard()">Sair</button>
 </div>
 <div class="cards">
@@ -136,7 +135,7 @@ input:focus,select:focus{outline:none;border-color:#334155!important}
 </div>
 </div></div>
 
-<div id="modalMensal" class="modal"><div class="box" style="min-width:720px;max-width:95vw"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Relatório Mensal - 25% por Vendedor(a)</h3><button class="btn" onclick="this.closest('.modal').style.display='none'">X</button></div><div id="mensal" style="margin-top:12px"></div></div></div>
+<div id="modalMensal" class="modal"><div class="box" style="min-width:720px;max-width:95vw"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Relatório Mensal - 25% por Vendedor(a)</h3><button class="btn" onclick="this.closest('.modal').style.display='none'">X</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" onclick="document.getElementById('modalMensal').style.display='none';abrirLucro()">💹 Lucro</button><button class="btn" onclick="document.getElementById('modalMensal').style.display='none';abrirGrafico()">📈 Gráfico</button></div><div id="mensal" style="margin-top:12px"></div></div></div>
 
 <div id="modalLucro" class="modal"><div class="box" style="min-width:860px;max-width:96vw"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">💹 Relatório de Lucro</h3><button class="btn" onclick="document.getElementById('modalLucro').style.display='none'">X</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><select id="filtroLucroMes" onchange="renderLucro()" style="padding:10px;border-radius:20px;border:1px solid #ddd;min-width:170px"><option value="">Todos os meses</option></select><select id="filtroLucroSituacao" onchange="renderLucro()" style="padding:10px;border-radius:20px;border:1px solid #ddd;min-width:170px"><option value="">Situação: Todas</option><option value="Pago">✅ Pago</option><option value="Fiado">💰 Fiado</option></select></div><div id="relatorioLucro" class="zebra" style="margin-top:12px;overflow-x:auto"></div><div style="margin-top:10px;font-size:11px;color:#666;background:#fafafa;padding:8px;border-radius:8px">Custo usado: o custo atual da categoria, e nos Óleos Essenciais o custo individual de cada óleo. O desconto da venda já é abatido. A comissão de 25% aparece separada, para você ver o lucro antes e depois dela.</div></div></div> <div id="modalPrecos" class="modal"><div class="box" style="min-width:820px;max-width:96vw">
 <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">💲 Preços e Custos por Categoria</h3><button class="btn" onclick="document.getElementById('modalPrecos').style.display='none'">X</button></div>
