@@ -50,6 +50,16 @@ input:focus,select:focus{outline:none;border-color:#334155!important}
 #telaSenha input{font-size:16px;text-align:center}
 #telaSenha .btn{width:100%;margin-top:12px;padding:12px}
 #erroSenha{color:#dc2626;font-size:13px;margin-top:10px;min-height:18px}
+
+@media print{
+  body.imprimindo-rel-estoque>*{display:none!important}
+  body.imprimindo-rel-estoque>#modalRelEstoque{display:block!important;position:static;background:#fff}
+  #modalRelEstoque .box{max-width:none!important;width:100%!important;min-width:0!important;max-height:none!important;overflow:visible!important;box-shadow:none;border-radius:0;padding:0}
+  #modalRelEstoque .nao-imprimir{display:none!important}
+  #relatorioEstoque{overflow:visible!important}
+  #relatorioEstoque table{min-width:0!important;font-size:10px}
+  #relatorioEstoque th{position:static}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head><body>
@@ -161,7 +171,7 @@ input:focus,select:focus{outline:none;border-color:#334155!important}
 <div style="display:flex;justify-content:space-between"><h3>📦 Estoque - Venda x Custo x Lucro</h3><button onclick="document.getElementById('modalEst').style.display='none'" style="border-radius:50%;width:32px;height:32px">X</button></div>
 <div style="display:flex;gap:8px;margin:10px 0"><select id="filtroCatEst" onchange="renderEst()" style="padding:10px;border-radius:20px;border:1px solid #ddd;min-width:180px"><option value="">Todas categorias</option></select><input id="buscaEst" placeholder="🔍 Buscar produto..." oninput="renderEst()" style="flex:1;padding:10px;border-radius:20px;border:1px solid #ddd"></div>
 <div id="tabelaEst" class="zebra" style="max-height:32vh;overflow:auto;border:1px solid #e2e8f0;border-radius:8px"></div>
-<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:14px 0"><button onclick="abrirFormNovo()" style="background:#334155;color:#fff;border:none;padding:10px 18px;border-radius:20px;font-weight:bold;cursor:pointer">➕ Novo Produto (Óleo Essencial)</button><button onclick="abrirFormAdd()" style="background:#fff;color:#334155;border:1px solid #334155;padding:10px 18px;border-radius:20px;font-weight:bold;cursor:pointer">📥 Adicionar Estoque</button><button onclick="document.getElementById('modalEst').style.display='none';abrirPrecos()" style="background:#334155;color:#fff;border:none;padding:10px 18px;border-radius:20px;font-weight:bold;cursor:pointer">💲 Preços / Custos</button></div>
+<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:14px 0"><button onclick="abrirFormNovo()" style="background:#334155;color:#fff;border:none;padding:10px 18px;border-radius:20px;font-weight:bold;cursor:pointer">➕ Novo Produto (Óleo Essencial)</button><button onclick="abrirFormAdd()" style="background:#fff;color:#334155;border:1px solid #334155;padding:10px 18px;border-radius:20px;font-weight:bold;cursor:pointer">📥 Adicionar Estoque</button><button onclick="document.getElementById('modalEst').style.display='none';abrirPrecos()" style="background:#334155;color:#fff;border:none;padding:10px 18px;border-radius:20px;font-weight:bold;cursor:pointer">💲 Preços / Custos</button><button onclick="document.getElementById('modalEst').style.display='none';abrirRelatorioEstoque()" style="background:#334155;color:#fff;border:none;padding:10px 18px;border-radius:20px;font-weight:bold;cursor:pointer">📋 Relatório de Estoque</button></div>
 <div id="formNovo" style="display:none;border-top:2px solid #334155;padding-top:12px">
 <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px;margin-bottom:8px;font-size:12px">Use este formulário <b>somente para Óleo Essencial</b> (produto com preço individual). Para outras categorias, o preço vem da categoria.</div>
 <div style="display:flex;gap:8px"><input id="novoCodigo" placeholder="Código" style="flex:1;padding:10px;border:1px solid #ddd;border-radius:8px"><input id="novoNome" placeholder="Nome do Óleo" style="flex:2;padding:10px;border:1px solid #ddd;border-radius:8px"></div>
@@ -180,6 +190,7 @@ input:focus,select:focus{outline:none;border-color:#334155!important}
 <div id="listaAdd" class="zebra" style="max-height:40vh;overflow:auto;border:1px solid #e2e8f0;border-radius:8px"></div>
 </div>
 </div></div>
+<div id="modalRelEstoque" class="modal"><div class="box" style="min-width:980px;max-width:98vw"><div class="nao-imprimir" style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">📋 Relatório de Estoque</h3><button class="btn" onclick="document.getElementById('modalRelEstoque').style.display='none'">X</button></div><div class="nao-imprimir" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px"><select id="filtroRelEstCat" onchange="renderRelatorioEstoque()" style="padding:10px;border-radius:20px;border:1px solid #ddd;min-width:190px"><option value="">Todas categorias</option></select><label style="display:flex;gap:6px;align-items:center;font-size:12px;font-weight:600;background:#f8fafc;border:1px solid #e2e8f0;padding:10px 12px;border-radius:20px;cursor:pointer"><input id="incluirZeradosRelEst" type="checkbox" checked onchange="renderRelatorioEstoque()" style="width:auto"> Incluir zerados</label><button class="btn" onclick="imprimirRelatorioEstoque()">🖨️ Imprimir / PDF</button><button class="btn btn-cinza" onclick="baixarExcelEstoque()">⬇️ Baixar Excel</button></div><div id="relatorioEstoque" class="zebra" style="margin-top:12px;overflow-x:auto"></div><div class="nao-imprimir" style="margin-top:10px;font-size:11px;color:#666;background:#fafafa;padding:8px;border-radius:8px">Os valores usam a venda e o custo atuais: custo da categoria, e nos Óleos Essenciais o custo individual. O botão Baixar Excel gera um arquivo CSV que abre no Excel.</div></div></div>
 <div id="toast"></div>
 
 <script>
@@ -1009,6 +1020,176 @@ function renderEst(){
   }
   div.innerHTML=html; 
 }
+
+var _relEstGeradoEm=null;
+var _ultimoRelEstoque=null;
+function montarLinhasRelEstoque(){
+  var mapa={};
+  (payload.produtos||[]).forEach(function(p){
+    var codigo=String(p.codigo||'').trim();
+    var nome=String(p.nome||'').trim();
+    if(!codigo && !nome) return;
+    var key=(codigo||nome).toLowerCase();
+    if(mapa[key]) return;
+    mapa[key]={codigo:codigo,nome:nome,categoria:p.categoria||'Sem categoria',qtd:0,produto:p};
+  });
+  (payload.estoque||[]).forEach(function(e){
+    var codigo=String(e.codigo||'').trim();
+    var nome=String(e.nome||'').trim();
+    if(!codigo && !nome) return;
+    var key=(codigo||nome).toLowerCase();
+    if(!mapa[key]){
+      var candidatos=(payload.produtos||[]).filter(function(p){ return String(p.nome||'').toLowerCase()===nome.toLowerCase(); });
+      var p=candidatos.length===1 ? candidatos[0] : null;
+      var keyProduto=p ? String(p.codigo||p.nome||'').trim().toLowerCase() : '';
+      if(p && mapa[keyProduto]){
+        key=keyProduto;
+      } else {
+        mapa[key]={codigo:codigo,nome:nome,categoria:p?(p.categoria||'Sem categoria'):'Sem categoria',qtd:0,produto:p};
+      }
+    }
+    mapa[key].qtd+=Number(e.qtd)||0;
+    if(!mapa[key].nome) mapa[key].nome=nome;
+  });
+  var linhas=Object.values(mapa).map(function(x){
+    var venda=getPrecoReal(x.produto);
+    var custo=getCustoReal(x.produto);
+    var categoria=x.categoria||'Sem categoria';
+    if(!x.produto && venda===0){
+      var catEncontrada=(payload.categorias||[]).find(function(cc){ return x.nome.toLowerCase().indexOf(String(cc.categoria||'').toLowerCase())>-1; });
+      if(catEncontrada){ categoria=catEncontrada.categoria; venda=Number(catEncontrada.preco)||0; custo=Number(catEncontrada.custo)||0; }
+    }
+    var status=x.qtd<0 ? 'ACERTAR!' : (x.qtd===0 ? 'Zerado' : (x.qtd<=3 ? 'Baixo' : 'OK'));
+    return {codigo:x.codigo,nome:x.nome,categoria:categoria,qtd:x.qtd,venda:venda,custo:custo,valorVenda:x.qtd*venda,valorCusto:x.qtd*custo,lucro:x.qtd*(venda-custo),status:status};
+  });
+  linhas.sort(function(a,b){
+    var c=a.categoria.localeCompare(b.categoria);
+    return c!==0 ? c : a.nome.localeCompare(b.nome);
+  });
+  return linhas;
+}
+function dadosRelatorioEstoque(){
+  var sel=document.getElementById('filtroRelEstCat');
+  var chk=document.getElementById('incluirZeradosRelEst');
+  var categoria=sel ? (sel.value||'') : '';
+  var incluirZerados=chk ? !!chk.checked : true;
+  var todas=montarLinhasRelEstoque();
+  var daCategoria=categoria ? todas.filter(function(l){ return l.categoria===categoria; }) : todas;
+  var linhas=incluirZerados ? daCategoria : daCategoria.filter(function(l){ return l.qtd!==0; });
+  var totais={produtos:linhas.length,unidades:0,valorVenda:0,valorCusto:0,lucro:0};
+  var porCategoria={};
+  linhas.forEach(function(l){
+    totais.unidades+=l.qtd;
+    totais.valorVenda+=l.valorVenda;
+    totais.valorCusto+=l.valorCusto;
+    totais.lucro+=l.lucro;
+    if(!porCategoria[l.categoria]) porCategoria[l.categoria]={produtos:0,unidades:0,valorVenda:0,valorCusto:0,lucro:0};
+    var c=porCategoria[l.categoria];
+    c.produtos+=1; c.unidades+=l.qtd; c.valorVenda+=l.valorVenda; c.valorCusto+=l.valorCusto; c.lucro+=l.lucro;
+  });
+  var contagens={
+    zerados:daCategoria.filter(function(l){ return l.qtd===0; }).length,
+    baixo:daCategoria.filter(function(l){ return l.qtd>0 && l.qtd<=3; }).length,
+    negativos:daCategoria.filter(function(l){ return l.qtd<0; }).length
+  };
+  var semPrecoCusto=linhas.filter(function(l){ return l.qtd!==0 && (l.venda<=0 || l.custo<=0); }).map(function(l){
+    var falta=l.venda<=0 && l.custo<=0 ? 'sem venda e sem custo' : (l.venda<=0 ? 'sem venda' : 'sem custo');
+    return {nome:l.nome,categoria:l.categoria,qtd:l.qtd,falta:falta};
+  });
+  return {categoria:categoria,incluirZerados:incluirZerados,linhas:linhas,totais:totais,porCategoria:porCategoria,contagens:contagens,semPrecoCusto:semPrecoCusto};
+}
+function abrirRelatorioEstoque(){
+  _relEstGeradoEm=new Date();
+  var sel=document.getElementById('filtroRelEstCat');
+  var atual=sel.value;
+  var cats={};
+  montarLinhasRelEstoque().forEach(function(l){ cats[l.categoria]=true; });
+  sel.innerHTML='<option value="">Todas categorias</option>';
+  Object.keys(cats).sort().forEach(function(cat){
+    var o=document.createElement('option'); o.value=cat; o.textContent=cat; sel.appendChild(o);
+  });
+  if(atual && cats[atual]) sel.value=atual;
+  renderRelatorioEstoque();
+  document.getElementById('modalRelEstoque').style.display='flex';
+}
+function renderRelatorioEstoque(){
+  var dados=dadosRelatorioEstoque();
+  _ultimoRelEstoque=dados;
+  var geradoEm=(_relEstGeradoEm||new Date()).toLocaleString('pt-BR');
+  function cartao(titulo,valor,sub){
+    return '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;text-align:center"><div style="font-size:12px;color:#64748b">'+titulo+'</div><div style="font-size:19px;font-weight:800;color:#0f172a">'+valor+'</div>'+(sub?'<div style="font-size:11px;color:#64748b">'+sub+'</div>':'')+'</div>';
+  }
+  var html='<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:12px"><b>📋 Estoque atualizado</b><br><small style="color:#475569">Gerado em '+geradoEm+' | Categoria: '+escHtmlDash(dados.categoria||'Todas')+' | Zerados: '+(dados.incluirZerados?'incluídos':'ocultos')+'</small></div>';
+  html+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">';
+  html+=cartao('Produtos',dados.totais.produtos,dados.contagens.zerados+' zerados, '+dados.contagens.baixo+' baixo, '+dados.contagens.negativos+' negativos');
+  html+=cartao('Unidades',dados.totais.unidades,'');
+  html+=cartao('Valor em custo',fmt(dados.totais.valorCusto),'');
+  html+=cartao('Valor em venda',fmt(dados.totais.valorVenda),'');
+  html+=cartao('Lucro potencial',fmt(dados.totais.lucro),'se vender tudo');
+  html+='</div>';
+  if(dados.semPrecoCusto.length){
+    var nomes=dados.semPrecoCusto.slice(0,12).map(function(s){ return '• '+escHtmlDash(s.nome)+' ('+escHtmlDash(s.categoria)+', '+s.qtd+' un): '+s.falta; }).join('<br>');
+    if(dados.semPrecoCusto.length>12) nomes+='<br>• e mais '+(dados.semPrecoCusto.length-12)+' produtos';
+    html+='<div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:12px;color:#92400e"><b>Atenção:</b> estes produtos com estoque estão sem venda ou sem custo, então os totais podem estar incompletos. Cadastre em Preços / Custos.<br>'+nomes+'</div>';
+  }
+  html+='<h4 style="margin:16px 0 8px">Resumo por Categoria</h4>';
+  html+='<table><tr><th style="text-align:left">Categoria</th><th>Produtos</th><th>Unidades</th><th>Valor em custo</th><th>Valor em venda</th><th>Lucro potencial</th></tr>';
+  var cats=Object.keys(dados.porCategoria).sort();
+  if(cats.length===0) html+='<tr><td colspan="6" style="padding:16px;color:#999">Nenhum produto neste filtro</td></tr>';
+  cats.forEach(function(cat){
+    var c=dados.porCategoria[cat];
+    html+='<tr><td style="text-align:left"><b>'+escHtmlDash(cat)+'</b></td><td>'+c.produtos+'</td><td>'+c.unidades+'</td><td>'+fmt(c.valorCusto)+'</td><td>'+fmt(c.valorVenda)+'</td><td style="font-weight:bold;color:'+(c.lucro>=0?'#334155':'#991b1b')+'">'+fmt(c.lucro)+'</td></tr>';
+  });
+  html+='</table>';
+  html+='<h4 style="margin:16px 0 8px">Lista Completa</h4>';
+  html+='<table><tr><th>Código</th><th style="text-align:left">Produto</th><th style="text-align:left">Categoria</th><th>Qtd</th><th>Venda un.</th><th>Custo un.</th><th>Valor em venda</th><th>Valor em custo</th><th>Lucro potencial</th><th>Status</th></tr>';
+  if(dados.linhas.length===0) html+='<tr><td colspan="10" style="padding:16px;color:#999">Nenhum produto neste filtro</td></tr>';
+  dados.linhas.forEach(function(l){
+    var corStatus=l.status==='ACERTAR!' ? '#fecaca' : (l.status==='Zerado' ? '#e5e7eb' : (l.status==='Baixo' ? '#f1f5f9' : '#dcfce7'));
+    var rowStyle=l.qtd<0 ? 'background:#fee2e2;color:#b91c1c;font-weight:bold;' : (l.qtd===0 ? 'color:#94a3b8;' : '');
+    html+='<tr style="'+rowStyle+'"><td>'+escHtmlDash(l.codigo)+'</td><td style="text-align:left"><b>'+escHtmlDash(l.nome)+'</b></td><td style="text-align:left">'+escHtmlDash(l.categoria)+'</td><td>'+l.qtd+'</td><td>'+fmt(l.venda)+'</td><td>'+fmt(l.custo)+'</td><td>'+fmt(l.valorVenda)+'</td><td>'+fmt(l.valorCusto)+'</td><td style="font-weight:bold">'+fmt(l.lucro)+'</td><td><span style="background:'+corStatus+';padding:4px 10px;border-radius:12px;font-size:11px">'+l.status+'</span></td></tr>';
+  });
+  if(dados.linhas.length){
+    html+='<tr style="background:#e2e8f0;font-weight:bold"><td colspan="3" style="text-align:left">TOTAL</td><td>'+dados.totais.unidades+'</td><td></td><td></td><td>'+fmt(dados.totais.valorVenda)+'</td><td>'+fmt(dados.totais.valorCusto)+'</td><td>'+fmt(dados.totais.lucro)+'</td><td></td></tr>';
+  }
+  html+='</table>';
+  document.getElementById('relatorioEstoque').innerHTML=html;
+}
+function imprimirRelatorioEstoque(){
+  _relEstGeradoEm=new Date();
+  renderRelatorioEstoque();
+  document.body.classList.add('imprimindo-rel-estoque');
+  window.print();
+  setTimeout(function(){ document.body.classList.remove('imprimindo-rel-estoque'); },500);
+}
+function baixarExcelEstoque(){
+  var dados=dadosRelatorioEstoque();
+  _ultimoRelEstoque=dados;
+  function num(v){ return Number(v||0).toFixed(2).replace('.',','); }
+  function campo(v){
+    var s=String(v==null?'':v);
+    if(/[;"\n]/.test(s)) s='"'+s.replace(/"/g,'""')+'"';
+    return s;
+  }
+  var linhas=[['Código','Produto','Categoria','Quantidade','Venda unitária','Custo unitário','Valor em venda','Valor em custo','Lucro potencial','Status'].join(';')];
+  dados.linhas.forEach(function(l){
+    linhas.push([campo(l.codigo),campo(l.nome),campo(l.categoria),l.qtd,num(l.venda),num(l.custo),num(l.valorVenda),num(l.valorCusto),num(l.lucro),campo(l.status)].join(';'));
+  });
+  linhas.push(['','TOTAL',campo(dados.categoria||'Todas'),dados.totais.unidades,'','',num(dados.totais.valorVenda),num(dados.totais.valorCusto),num(dados.totais.lucro),''].join(';'));
+  var conteudo='\ufeff'+linhas.join('\r\n');
+  var blob=new Blob([conteudo],{type:'text/csv;charset=utf-8'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  var hoje=new Date();
+  var dataArquivo=hoje.getFullYear()+'-'+(hoje.getMonth()+1<10?'0':'')+(hoje.getMonth()+1)+'-'+(hoje.getDate()<10?'0':'')+hoje.getDate();
+  a.href=url;
+  a.download='relatorio-estoque-'+dataArquivo+'.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); },500);
+}
+
 function abrirFormNovo(){ document.getElementById('formAdd').style.display='none'; var fn=document.getElementById('formNovo'); fn.style.display=fn.style.display=='block'?'none':'block'; }
 function abrirFormAdd(){ document.getElementById('formNovo').style.display='none'; var fa=document.getElementById('formAdd'); fa.style.display=fa.style.display=='block'?'none':'block'; popularFiltrosCat(); renderAddList(); }
 function renderAddList(){ 
